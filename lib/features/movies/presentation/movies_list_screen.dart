@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_filter.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import 'dart:async';
 
@@ -102,7 +103,7 @@ class _MoviesListScreenState extends ConsumerState<MoviesListScreen> {
             child: Text(
               'Caricamento non riuscito. Controlla la connessione e riprova.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: AppColors.failure),
             ),
           ),
         ),
@@ -140,7 +141,7 @@ class _MoviesListScreenState extends ConsumerState<MoviesListScreen> {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    _FilterChip(
+                    LibraryFilter(
                       label: 'Tutti',
                       isSelected: _selectedStatus == null,
                       onTap: () => setState(() => _selectedStatus = null),
@@ -151,7 +152,7 @@ class _MoviesListScreenState extends ConsumerState<MoviesListScreen> {
                       MediaStatus.dropped,
                     ].map((status) => Padding(
                           padding: const EdgeInsets.only(left: 8),
-                          child: _FilterChip(
+                          child: LibraryFilter(
                             label: status.label,
                             isSelected: _selectedStatus == status,
                             onTap: () =>
@@ -179,7 +180,7 @@ class _NoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -194,7 +195,7 @@ class _NoResults extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 16,
+                fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -216,10 +217,10 @@ class _MovieCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
           child: Row(
@@ -237,7 +238,7 @@ class _MovieCard extends StatelessWidget {
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 17,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -265,7 +266,7 @@ class _MovieCard extends StatelessWidget {
                               child: Text('•',
                                   style: TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 10)),
+                                      fontSize: 12)),
                             ),
                           if (movie.userRating != null) ...[
                             const Icon(Icons.star,
@@ -304,7 +305,7 @@ class _Poster extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = path != null ? 'https://image.tmdb.org/t/p/w185$path' : null;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         width: 60,
         height: 90,
@@ -340,11 +341,11 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
 
   static const _colors = {
-    MediaStatus.watching: Color(0xFFFF9C01),
-    MediaStatus.completed: Color(0xFF4CAF50),
-    MediaStatus.paused: Color(0xFFFFC107),
-    MediaStatus.dropped: Color(0xFFF44336),
-    MediaStatus.planToWatch: Color(0xFF2196F3),
+    MediaStatus.watching: AppColors.highlight,
+    MediaStatus.completed: AppColors.success,
+    MediaStatus.paused: AppColors.highlight,
+    MediaStatus.dropped: AppColors.failure,
+    MediaStatus.planToWatch: AppColors.muted,
   };
 
   @override
@@ -353,14 +354,14 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withAlpha(120),
-        borderRadius: BorderRadius.circular(4),
+        color: color.withAlpha(38),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         status.label,
         style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
+          color: AppColors.textPrimary,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -376,7 +377,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -405,47 +406,10 @@ class _EmptyState extends StatelessWidget {
               label: const Text('Cerca un film'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.shadow,
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.divider,
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.black : AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
         ),
       ),
     );

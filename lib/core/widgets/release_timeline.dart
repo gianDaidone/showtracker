@@ -42,7 +42,7 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
     'Dic',
   ];
 
-  String _dayLabel(DateTime day) {
+  (String, String?) _dayLabel(DateTime day) {
     final today = DateUtils.dateOnly(now);
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final weekday = day == today
@@ -51,7 +51,7 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
             ? 'Domani'
             : _weekdays[day.weekday - 1];
     final year = day.year == now.year ? '' : ' ${day.year}';
-    return '$weekday · ${day.day} ${_months[day.month - 1]}$year';
+    return (weekday, '${day.day} ${_months[day.month - 1]}$year');
   }
 
   @override
@@ -63,12 +63,12 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
       (byDay[day] ??= []).add(item);
     }
 
-    final rows = <({Key key, String? label, T? item})>[];
+    final rows = <({Key key, (String, String?)? label, T? item})>[];
     final days = byDay.keys.whereType<DateTime>().toList()..sort();
     for (final day in [...days, if (byDay.containsKey(null)) null]) {
       rows.add((
         key: ValueKey(day),
-        label: day == null ? 'Data da annunciare' : _dayLabel(day),
+        label: day == null ? ('Data da annunciare', null) : _dayLabel(day),
         item: null,
       ));
       for (final item in byDay[day]!) {
@@ -88,53 +88,54 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
               (context, index) {
                 final row = rows[index];
                 final item = row.item;
-                return Stack(
-                  key: row.key,
-                  children: [
-                    Positioned(
+                if (item == null) {
+                  final (label, date) = row.label!;
+                  return Padding(
+                      key: row.key,
+                      padding: const EdgeInsets.only(top: 10, bottom: 12),
+                      child: Semantics(
+                          header: true,
+                          container: true,
+                          excludeSemantics: true,
+                          label: date == null ? label : '$label · $date',
+                          child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(label,
+                                    style:
+                                        Theme.of(context).textTheme.titleLarge),
+                                if (date != null)
+                                  Text(date,
+                                      style: const TextStyle(
+                                          color: AppColors.muted,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15))
+                              ])));
+                }
+                final last =
+                    index == rows.length - 1 || rows[index + 1].item == null;
+                return Stack(key: row.key, children: [
+                  Positioned(
                       left: 5,
-                      top: index == 0 ? 19 : 0,
-                      bottom: 0,
-                      width: 1,
-                      child: const ColoredBox(color: AppColors.divider),
-                    ),
-                    if (item == null)
-                      Positioned(
-                        left: 1,
-                        top: 15,
-                        child: Container(
-                          width: 9,
-                          height: 9,
+                      top: 0,
+                      bottom: last ? null : 0,
+                      height: last ? 36 : null,
+                      width: 2,
+                      child: const ColoredBox(color: AppColors.accent)),
+                  Positioned(
+                      left: 1,
+                      top: 31,
+                      child: Container(
+                          width: 10,
+                          height: 10,
                           decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 20),
-                      child: item == null
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 9),
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  row.label!,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: cardBuilder(context, item),
-                            ),
-                    ),
-                  ],
-                );
+                              shape: BoxShape.circle,
+                              color: AppColors.accent))),
+                  Padding(
+                      padding: const EdgeInsets.only(left: 20, bottom: 12),
+                      child: cardBuilder(context, item)),
+                ]);
               },
               childCount: rows.length,
               findChildIndexCallback: (key) => rowIndices[key],

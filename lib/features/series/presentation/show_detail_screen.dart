@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_filter.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
@@ -134,20 +135,17 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
         _BackdropAppBar(detail: detail),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Header(detail: detail),
                 const SizedBox(height: 16),
-                _TrackButton(detail: detail, trackedShow: trackedShow),
-                if (trackedShow != null) ...[
-                  const SizedBox(height: 8),
+                if (trackedShow == null)
+                  _TrackButton(detail: detail, trackedShow: trackedShow)
+                else
                   _StatusSelector(trackedShow: trackedShow),
-                ],
-                const SizedBox(height: 24),
-                _InfoBox(detail: detail),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 if (detail.isLocalSnapshot) ...[
                   const _DetailWarningBanner(
                     message: 'Modalità offline: dati salvati sul dispositivo. '
@@ -162,27 +160,18 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   const SizedBox(height: 24),
                 ],
                 if (detail.overview?.isNotEmpty == true) ...[
-                  const Text(
-                    'Trama',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  Text('Trama', style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   _Overview(text: detail.overview!),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                 ],
-                const Text(
-                  'Episodi',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
+                _InfoBox(detail: detail),
+                const SizedBox(height: 20),
+                Semantics(
+                    header: true,
+                    child: Text('Episodi',
+                        key: const ValueKey('episodes-heading'),
+                        style: Theme.of(context).textTheme.titleLarge)),
               ],
             ),
           ),
@@ -294,11 +283,16 @@ class _BackdropAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
-      expandedHeight: 220,
+      expandedHeight: detail.backdropUrl == null
+          ? kToolbarHeight
+          : (MediaQuery.sizeOf(context).width * .8).clamp(240, 390),
       pinned: true,
       backgroundColor: AppColors.background,
       surfaceTintColor: Colors.transparent,
       leading: IconButton(
+        style:
+            IconButton.styleFrom(backgroundColor: AppColors.ink.withAlpha(145)),
+        tooltip: 'Indietro',
         icon: const Icon(Icons.arrow_back),
         onPressed: () => _leaveDetail(context),
       ),
@@ -325,8 +319,13 @@ class _BackdropAppBar extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, AppColors.background],
-                        stops: [0.5, 1.0],
+                        colors: [
+                          AppColors.ink,
+                          Colors.transparent,
+                          Colors.transparent,
+                          AppColors.background
+                        ],
+                        stops: [0, .24, .55, 1],
                       ),
                     ),
                   ),
@@ -437,28 +436,23 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Poster
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: 90,
-            height: 135,
-            child: detail.posterUrl != null
-                ? MediaImage(
-                    source: MediaImageSource.tmdbPoster,
-                    imageUrl: detail.posterUrl!,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) =>
-                        const ColoredBox(color: AppColors.divider),
-                  )
-                : const ColoredBox(
-                    color: AppColors.divider,
-                    child: Icon(Icons.tv,
-                        color: AppColors.textSecondary, size: 36),
-                  ),
+        if (detail.backdropUrl == null && detail.posterUrl != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 90,
+              height: 135,
+              child: MediaImage(
+                source: MediaImageSource.tmdbPoster,
+                imageUrl: detail.posterUrl!,
+                fit: BoxFit.cover,
+                placeholder: (_, __) =>
+                    const ColoredBox(color: AppColors.divider),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 14),
+          const SizedBox(width: 14),
+        ],
         // Testo
         Expanded(
           child: Column(
@@ -468,7 +462,9 @@ class _Header extends StatelessWidget {
                 detail.name,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 20,
+                  fontSize: 32,
+                  letterSpacing: -1,
+                  height: 1.05,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -542,7 +538,7 @@ class _Header extends StatelessWidget {
                               g,
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
-                                fontSize: 10,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -627,13 +623,14 @@ class _TrackButtonState extends ConsumerState<_TrackButton> {
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.black,
+                  color: AppColors.shadow,
                 ),
               )
-            : const Icon(Icons.add, color: Colors.black),
+            : const Icon(Icons.add, color: AppColors.shadow),
         label: const Text(
           'Aggiungi alla libreria',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          style:
+              TextStyle(color: AppColors.shadow, fontWeight: FontWeight.bold),
         ),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
@@ -685,7 +682,7 @@ class _RemoveShowButtonState extends ConsumerState<_RemoveShowButton> {
         icon: const Icon(Icons.delete_outline, size: 18),
         label: const Text('Rimuovi dalla libreria'),
         style: TextButton.styleFrom(
-          foregroundColor: Colors.redAccent,
+          foregroundColor: AppColors.failure,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
         ),
@@ -712,7 +709,7 @@ class _RemoveShowButtonState extends ConsumerState<_RemoveShowButton> {
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Rimuovi',
-                style: TextStyle(color: Colors.redAccent)),
+                style: TextStyle(color: AppColors.failure)),
           ),
         ],
       ),
@@ -746,32 +743,15 @@ class _StatusSelector extends ConsumerWidget {
       child: Row(
         children: MediaStatus.values.map((s) {
           final selected = trackedShow.status == s;
-          return GestureDetector(
-            onTap: () => ref
-                .read(trackedShowsProvider.notifier)
-                .updateStatus(trackedShow.id, s),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppColors.divider.withAlpha(120)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-                border: selected
-                    ? null
-                    : Border.all(color: AppColors.divider.withAlpha(50)),
-              ),
-              child: Text(
-                s.label,
-                style: TextStyle(
-                  color: selected ? AppColors.accent : AppColors.textSecondary,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          );
+          return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: LibraryFilter(
+                label: s.label,
+                isSelected: selected,
+                onTap: () => ref
+                    .read(trackedShowsProvider.notifier)
+                    .updateStatus(trackedShow.id, s),
+              ));
         }).toList(),
       ),
     );
@@ -834,7 +814,7 @@ class _ErrorBody extends ConsumerWidget {
                           ? Icons.search_off_rounded
                           : Icons.error_outline,
                       size: 48,
-                      color: Colors.redAccent,
+                      color: AppColors.failure,
                     ),
                     if (trackedShow != null) ...[
                       const SizedBox(height: 12),
@@ -843,7 +823,7 @@ class _ErrorBody extends ConsumerWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.textPrimary,
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -905,27 +885,30 @@ class _InfoBox extends StatelessWidget {
     if (s.contains('corso') ||
         s.contains('returning') ||
         s.contains('airing')) {
-      statusColor = Colors.greenAccent;
+      statusColor = AppColors.success;
     } else if (s.contains('terminat') ||
         s.contains('ended') ||
         s.contains('completa')) {
-      statusColor = Colors.blueAccent;
+      statusColor = AppColors.muted;
     } else if (s.contains('cancellat') ||
         s.contains('eliminat') ||
         s.contains('canceled')) {
-      statusColor = Colors.redAccent;
+      statusColor = AppColors.failure;
     } else {
-      statusColor = Colors.orangeAccent;
+      statusColor = AppColors.highlight;
     }
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: 12,
+        runSpacing: 12,
         children: [
           _InfoItem(
             label: 'Stagioni',

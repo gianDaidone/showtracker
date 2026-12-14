@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_tabs.dart';
 import 'sync_status_action.dart';
 import 'dart:async';
 import 'dart:ui';
@@ -166,22 +167,16 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
           backgroundColor: AppColors.background,
           title: const Text('Trasferimento',
               style: TextStyle(fontWeight: FontWeight.w600)),
-          centerTitle: true,
-          bottom: TabBar(
-            controller: _tabs,
-            tabs: const [
-              Tab(text: 'Mostra QR', icon: Icon(Icons.qr_code_rounded)),
-              Tab(
-                  text: 'Scansiona QR',
-                  icon: Icon(Icons.qr_code_scanner_rounded)),
-            ],
-            indicatorColor: AppColors.accent,
-            indicatorWeight: 3,
-            labelColor: AppColors.accent,
-            unselectedLabelColor: AppColors.textSecondary,
-            dividerColor: AppColors.divider.withValues(alpha: 0.5),
-            overlayColor: WidgetStateProperty.all(Colors.transparent),
-          ),
+          centerTitle: false,
+          bottom: PreferredSize(
+              preferredSize: Size.fromHeight(
+                  MediaQuery.textScalerOf(context).scale(15).clamp(24, 60) +
+                      40),
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: LibraryTabs(
+                      controller: _tabs,
+                      labels: const ['Mostra QR', 'Scansiona QR']))),
         ),
         body: TabBarView(
           controller: _tabs,
@@ -229,7 +224,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 20,
+              fontSize: 22,
               fontWeight: FontWeight.w600,
               height: 1.3,
             ),
@@ -247,7 +242,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               borderRadius: BorderRadius.circular(32),
               boxShadow: [
                 BoxShadow(
@@ -257,7 +252,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
                   offset: const Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
+                  color: AppColors.shadow.withValues(alpha: 0.5),
                   blurRadius: 20,
                   spreadRadius: 0,
                   offset: const Offset(0, 5),
@@ -268,14 +263,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
               data: _qrData!,
               version: QrVersions.auto,
               size: 220.0,
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.textPrimary,
               eyeStyle: const QrEyeStyle(
                 eyeShape: QrEyeShape.square,
-                color: Color(0xFF161622),
+                color: AppColors.background,
               ),
               dataModuleStyle: const QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.square,
-                color: Color(0xFF161622),
+                color: AppColors.background,
               ),
             ),
           ),
@@ -387,10 +382,10 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
             'Allinea il QR Code all\'interno della cornice.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.white,
+              color: AppColors.textPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+              shadows: [Shadow(color: AppColors.scrim, blurRadius: 8)],
             ),
           ),
         ),
@@ -410,7 +405,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
                         border: Border.all(color: AppColors.divider),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
+                            color: AppColors.shadow.withValues(alpha: 0.3),
                             blurRadius: 30,
                             offset: const Offset(0, 10),
                           ),

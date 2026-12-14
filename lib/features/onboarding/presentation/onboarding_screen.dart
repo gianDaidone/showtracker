@@ -195,7 +195,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: IntrinsicHeight(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 32.0, vertical: 48.0),
+                      horizontal: 24.0, vertical: 32.0),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,11 +203,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       const Spacer(),
                       Center(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(48),
+                          borderRadius: BorderRadius.circular(34),
                           child: Image.asset(
                             'assets/images/logo.webp',
-                            width: 240,
-                            height: 240,
+                            width: 148,
+                            height: 148,
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -217,9 +217,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         'ShowTracker',
                         style: TextStyle(
                           color: AppColors.textPrimary,
-                          fontSize: 32,
+                          fontSize: 36,
                           fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
+                          letterSpacing: -1.1,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -228,7 +228,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         'La tua libreria offline, senza limiti.\nI tuoi progressi restano solo sul tuo dispositivo.',
                         style: TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 15,
+                          fontSize: 16,
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -255,7 +255,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.accent,
-                            foregroundColor: Colors.black,
+                            foregroundColor: AppColors.shadow,
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -288,7 +288,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           label: const Text(
                             'Attiva Modulo Videogiochi',
                             style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary),
                           ),

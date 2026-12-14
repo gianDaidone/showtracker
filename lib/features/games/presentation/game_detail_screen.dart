@@ -93,11 +93,11 @@ class _DetailBody extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _TopBar(rawgId: detail.id),
+                _ScreenshotCarousel(frames: frames),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: _TitleBlock(detail: detail),
                 ),
-                _ScreenshotCarousel(frames: frames),
               ],
             ),
           ),
@@ -148,7 +148,7 @@ class _DetailBody extends ConsumerWidget {
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                      fontSize: 20,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -276,8 +276,8 @@ class _TopBar extends StatelessWidget {
                   color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
-                child:
-                    const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                child: const Icon(Icons.arrow_back,
+                    color: AppColors.textPrimary, size: 20),
               ),
             ),
             const Spacer(),
@@ -310,7 +310,8 @@ class _TitleBlock extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 22,
+            fontSize: 30,
+            letterSpacing: -.8,
             fontWeight: FontWeight.bold,
             height: 1.2,
           ),
@@ -449,7 +450,7 @@ class _ScreenshotCarouselState extends State<_ScreenshotCarousel> {
                     borderRadius: BorderRadius.circular(3),
                     color: isActive
                         ? AppColors.accent
-                        : Colors.white.withAlpha(90),
+                        : AppColors.textPrimary.withAlpha(90),
                   ),
                 );
               }),
@@ -516,7 +517,7 @@ class _ScreenshotViewerState extends State<_ScreenshotViewer> {
     final frames = widget.frames;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.shadow,
       body: Stack(
         children: [
           PageView.builder(
@@ -543,11 +544,11 @@ class _ScreenshotViewerState extends State<_ScreenshotViewer> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: Colors.black.withAlpha(140),
+                        color: AppColors.shadow.withAlpha(140),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.close,
-                          color: Colors.white, size: 20),
+                          color: AppColors.textPrimary, size: 20),
                     ),
                   ),
                   const Spacer(),
@@ -555,7 +556,7 @@ class _ScreenshotViewerState extends State<_ScreenshotViewer> {
                     Text(
                       '${_index + 1} / ${frames.length}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                       ),
@@ -676,20 +677,20 @@ class _TrailerList extends StatelessWidget {
                               errorWidget: (_, __, ___) =>
                                   const SizedBox.shrink(),
                             ),
-                          ColoredBox(color: Colors.black.withAlpha(70)),
+                          ColoredBox(color: AppColors.shadow.withAlpha(70)),
                           Center(
                             child: Container(
                               width: 52,
                               height: 52,
                               decoration: BoxDecoration(
-                                color: Colors.black.withAlpha(140),
+                                color: AppColors.shadow.withAlpha(140),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: Colors.white.withAlpha(200),
+                                    color: AppColors.textPrimary.withAlpha(200),
                                     width: 1.5),
                               ),
                               child: const Icon(Icons.play_arrow_rounded,
-                                  color: Colors.white, size: 34),
+                                  color: AppColors.textPrimary, size: 34),
                             ),
                           ),
                         ],
@@ -810,7 +811,7 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
     final showTopBar = _controlsVisible || _failed || !value.isInitialized;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.shadow,
       body: Stack(
         children: [
           // ── Video ─────────────────────────────────────────────────────
@@ -851,7 +852,7 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _toggleControls,
                     child: ColoredBox(
-                      color: Colors.black.withAlpha(90),
+                      color: AppColors.shadow.withAlpha(90),
                       child: Stack(
                         children: [
                           Center(
@@ -864,7 +865,7 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                                     : value.isPlaying
                                         ? Icons.pause_rounded
                                         : Icons.play_arrow_rounded,
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ),
@@ -882,7 +883,8 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                                     Text(
                                       _format(value.position),
                                       style: const TextStyle(
-                                          color: Colors.white, fontSize: 12),
+                                          color: AppColors.textPrimary,
+                                          fontSize: 12),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -893,10 +895,10 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                                             vertical: 12),
                                         colors: VideoProgressColors(
                                           playedColor: AppColors.accent,
-                                          bufferedColor:
-                                              Colors.white.withAlpha(90),
-                                          backgroundColor:
-                                              Colors.white.withAlpha(40),
+                                          bufferedColor: AppColors.textPrimary
+                                              .withAlpha(90),
+                                          backgroundColor: AppColors.textPrimary
+                                              .withAlpha(40),
                                         ),
                                       ),
                                     ),
@@ -904,7 +906,8 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                                     Text(
                                       _format(value.duration),
                                       style: const TextStyle(
-                                          color: Colors.white, fontSize: 12),
+                                          color: AppColors.textPrimary,
+                                          fontSize: 12),
                                     ),
                                   ],
                                 ),
@@ -945,11 +948,11 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: Colors.black.withAlpha(140),
+                              color: AppColors.shadow.withAlpha(140),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.close,
-                                color: Colors.white, size: 20),
+                                color: AppColors.textPrimary, size: 20),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -959,7 +962,7 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
@@ -1104,7 +1107,7 @@ class _TrackButtonState extends ConsumerState<_TrackButton> {
                     color: AppColors.accent, fontWeight: FontWeight.bold),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white.withAlpha(24),
+                backgroundColor: AppColors.textPrimary.withAlpha(24),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -1217,12 +1220,12 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: AppColors.failure, size: 48),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.redAccent),
+              style: const TextStyle(color: AppColors.failure),
             ),
           ],
         ),

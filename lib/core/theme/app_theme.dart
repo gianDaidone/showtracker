@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 
 abstract class AppColors {
+  static const scrim = Color(0x8A000000);
+  static const fadeStart = Color(0x40101019);
+  static const fadeEnd = Color(0xEF101019);
+  static const tmdb = Color(0xFF01B4E4);
+  static const rawg = Color(0xFF202020);
+  static const ink = Color(0xFF101019);
+  static const shadow = Color(0xFF000000);
+  static const selected = Color(0xFF543415);
+  static const highlight = Color(0xFFFFA623);
+  static const muted = Color(0xFFC1C1D2);
+  static const failure = Color(0xFFFF8383);
+  static const success = Color(0xFF66CF98);
   static const background = Color(0xFF161622);
   static const surface = Color(0xFF1E1E2E);
   static const accent = Color(0xFFE68A00);
@@ -11,7 +23,67 @@ abstract class AppColors {
 
 class AppTheme {
   static ThemeData dark() {
+    const panel = RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)));
+    const input = OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        borderSide: BorderSide(color: AppColors.divider));
+    const text = TextStyle(
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.6);
+    final base = ThemeData.dark(useMaterial3: true).textTheme;
     return ThemeData(
+      fontFamily: 'Geist',
+      textTheme: base.copyWith(
+        headlineSmall: text.copyWith(fontSize: 24),
+        titleLarge: text.copyWith(fontSize: 21),
+        titleMedium: text.copyWith(fontSize: 16, letterSpacing: -.25),
+      ),
+      splashFactory: InkSparkle.splashFactory,
+      dividerColor: AppColors.divider,
+      dividerTheme:
+          const DividerThemeData(color: AppColors.divider, thickness: 1),
+      cardTheme: const CardThemeData(
+          color: AppColors.surface, elevation: 0, shape: panel),
+      dialogTheme: const DialogThemeData(
+          backgroundColor: AppColors.surface,
+          shape: panel,
+          surfaceTintColor: Colors.transparent),
+      bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)))),
+      snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          shape: panel,
+          backgroundColor: AppColors.divider,
+          contentTextStyle: TextStyle(color: AppColors.textPrimary),
+          actionTextColor: AppColors.highlight),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surface,
+        border: input,
+        enabledBorder: input,
+        focusedBorder: input.copyWith(
+            borderSide: const BorderSide(color: AppColors.accent, width: 1.5)),
+        hintStyle: const TextStyle(color: AppColors.muted, fontSize: 15),
+        prefixIconColor: AppColors.accent,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              textStyle:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: AppColors.accent, linearTrackColor: AppColors.divider),
+      chipTheme: const ChipThemeData(
+          backgroundColor: AppColors.surface,
+          selectedColor: AppColors.selected,
+          side: BorderSide(color: AppColors.divider),
+          shape: StadiumBorder()),
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
@@ -24,6 +96,13 @@ class AppTheme {
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+            letterSpacing: -.5),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,

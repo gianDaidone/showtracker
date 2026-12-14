@@ -42,17 +42,7 @@ class LibraryHeaderLink extends StatelessWidget {
                 icon: icon,
                 title: title,
                 subtitle: subtitle,
-                titleAction: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.all(Radius.circular(6)),
-                  ),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.accent,
-                    size: 23,
-                  ),
-                ),
+                titleAction: const Icon(Icons.chevron_right_rounded, size: 22),
               ),
             ),
           ),
@@ -75,15 +65,12 @@ class LibrarySearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton.filled(
         style: IconButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: AppColors.background,
-          fixedSize: const Size.square(50),
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.textPrimary,
+          fixedSize: const Size.square(48),
+          shape: const CircleBorder(side: BorderSide(color: AppColors.divider)),
         ),
-        icon: const Icon(Icons.search_rounded, size: 30),
+        icon: const Icon(Icons.search_rounded, size: 24),
         onPressed: onPressed,
         tooltip: tooltip,
       );

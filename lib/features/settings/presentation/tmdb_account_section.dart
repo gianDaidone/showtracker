@@ -1,3 +1,4 @@
+import 'package:showtracker/core/theme/app_theme.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +53,7 @@ class TmdbAccountTile extends ConsumerWidget {
 
     return ServiceAccountTile(
       name: 'TMDB',
-      brandColor: const Color(0xFF01B4E4),
+      brandColor: AppColors.tmdb,
       isConnected: state is! Unauthenticated,
       statusText: statusText,
       description:

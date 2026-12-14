@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -181,13 +182,13 @@ class _DiscoverRow extends ConsumerWidget {
 
   const _DiscoverRow({required this.type, required this.onSeeAll});
 
-  static const _posterWidth = 110.0;
-  static const _posterHeight = 165.0;
-  // Poster + due righe di titolo + anno, con margine per il testo ingrandito
-  static const _rowHeight = _posterHeight + 60;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final posterWidth =
+        ((MediaQuery.sizeOf(context).width - 52) / 3).clamp(100.0, 170.0);
+    final posterHeight = posterWidth * .85;
+    final rowHeight =
+        posterHeight + MediaQuery.textScalerOf(context).scale(50) + 8;
     final hasSeeds = _watchHasSeeds(ref, type);
 
     // "Per te" se ci sono semi; se non dà niente (consigli tutti già
@@ -215,8 +216,8 @@ class _DiscoverRow extends ConsumerWidget {
         itemBuilder: (_, __) => Align(
           alignment: Alignment.topCenter,
           child: Container(
-            width: _posterWidth,
-            height: _posterHeight,
+            width: posterWidth,
+            height: posterHeight,
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(10),
@@ -241,26 +242,26 @@ class _DiscoverRow extends ConsumerWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (_, i) => i == items.length
             ? _SeeAllCard(
-                width: _posterWidth,
-                height: _posterHeight,
+                width: posterWidth,
+                height: posterHeight,
                 onTap: onSeeAll,
               )
             : _PosterCard(
                 result: items[i],
-                width: _posterWidth,
-                height: _posterHeight,
+                width: posterWidth,
+                height: posterHeight,
               ),
       );
     }
 
     final suffix = list == DiscoverList.forYou ? 'per te' : 'di tendenza';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 4, 4),
+            padding: const EdgeInsets.fromLTRB(16, 0, 4, 2),
             child: Row(
               children: [
                 Expanded(
@@ -268,23 +269,19 @@ class _DiscoverRow extends ConsumerWidget {
                     '${_typeLabel(type)} $suffix',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 17,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: onSeeAll,
-                  child: const Text(
-                    'Vedi tutti',
-                    style: TextStyle(
-                        color: AppColors.accent, fontWeight: FontWeight.w600),
-                  ),
-                ),
+                IconButton(
+                    tooltip: 'Vedi tutti',
+                    onPressed: onSeeAll,
+                    icon: const Icon(Icons.chevron_right_rounded)),
               ],
             ),
           ),
-          SizedBox(height: _rowHeight, child: body),
+          SizedBox(height: rowHeight, child: body),
         ],
       ),
     );
@@ -316,7 +313,7 @@ class _PosterCard extends StatelessWidget {
               type: result.type,
               width: width,
               height: height,
-              borderRadius: 10,
+              borderRadius: 14,
             ),
             const SizedBox(height: 6),
             Text(
@@ -325,7 +322,7 @@ class _PosterCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 height: 1.2,
               ),
@@ -370,21 +367,9 @@ class _SeeAllCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.divider),
           ),
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.arrow_forward, color: AppColors.accent),
-              SizedBox(height: 8),
-              Text(
-                'Vedi tutti',
-                style: TextStyle(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
+          child: const Center(
+              child: Icon(Icons.arrow_forward,
+                  semanticLabel: "Vedi tutti", color: AppColors.accent)),
         ),
       ),
     );
@@ -409,36 +394,10 @@ class _ListChips extends StatelessWidget {
           for (final l in DiscoverList.values)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: GestureDetector(
-                onTap: () => onSelect(l),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: l == active
-                        ? AppColors.accent.withAlpha(40)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: l == active
-                          ? AppColors.accent.withAlpha(140)
-                          : AppColors.divider.withAlpha(80),
-                    ),
-                  ),
-                  child: Text(
-                    l.label,
-                    style: TextStyle(
-                      color: l == active
-                          ? AppColors.accent
-                          : AppColors.textSecondary,
-                      fontWeight:
-                          l == active ? FontWeight.w600 : FontWeight.w500,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
+              child: LibraryFilter(
+                  label: l.label,
+                  isSelected: l == active,
+                  onTap: () => onSelect(l)),
             ),
         ],
       ),
@@ -523,7 +482,7 @@ class _ErrorMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -533,7 +492,7 @@ class _ErrorMessage extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+              style: const TextStyle(color: AppColors.failure, fontSize: 13),
             ),
             TextButton(
               onPressed: onRetry,

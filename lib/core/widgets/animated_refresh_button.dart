@@ -19,7 +19,7 @@ class AnimatedRefreshButton extends StatelessWidget {
     super.key,
     required this.state,
     this.onPressed,
-    this.idleBackgroundColor = Colors.transparent,
+    this.idleBackgroundColor = AppColors.scrim,
     this.margin = const EdgeInsets.only(left: 8, right: 10),
   });
 
@@ -34,7 +34,7 @@ class AnimatedRefreshButton extends StatelessWidget {
       case RefreshState.idle:
         iconWidget = const Icon(
           Icons.refresh_rounded,
-          color: Colors.white,
+          color: AppColors.textPrimary,
           size: 20,
           key: ValueKey('idle'),
         );
@@ -64,11 +64,11 @@ class AnimatedRefreshButton extends StatelessWidget {
       case RefreshState.error:
         iconWidget = const Icon(
           Icons.error_outline,
-          color: Colors.redAccent,
+          color: AppColors.failure,
           size: 20,
           key: ValueKey('error'),
         );
-        borderColor = Colors.redAccent;
+        borderColor = AppColors.failure;
         break;
     }
 
@@ -91,7 +91,7 @@ class AnimatedRefreshButton extends StatelessWidget {
     return GestureDetector(
       onTap: state == RefreshState.idle ? onPressed : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
         margin: margin,
         padding: isExpanded
@@ -99,14 +99,14 @@ class AnimatedRefreshButton extends StatelessWidget {
             : const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: isExpanded ? AppColors.surface : idleBackgroundColor,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(28),
           border: isExpanded
               ? Border(left: BorderSide(color: borderColor, width: 3))
               : null,
           boxShadow: isExpanded
               ? [
                   BoxShadow(
-                    color: Colors.black.withAlpha(50),
+                    color: AppColors.shadow.withAlpha(50),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   )
@@ -118,7 +118,7 @@ class AnimatedRefreshButton extends StatelessWidget {
           children: [
             // Icona animata fissa a sinistra
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 180),
               child: SizedBox(
                 key: ValueKey(state),
                 width: 20,
@@ -128,7 +128,7 @@ class AnimatedRefreshButton extends StatelessWidget {
             ),
             // Testo animato in larghezza
             AnimatedSize(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               alignment: Alignment.centerLeft,
               child: isExpanded

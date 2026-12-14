@@ -45,10 +45,12 @@ class EpisodeTile extends StatelessWidget {
           episode.name,
           style: TextStyle(
             color: textColor,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            decoration: isWatched ? TextDecoration.lineThrough : null,
+            decoration: isWatched && onToggle == null
+                ? TextDecoration.lineThrough
+                : null,
             decorationColor: AppColors.textSecondary,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
@@ -59,11 +61,9 @@ class EpisodeTile extends StatelessWidget {
                 value: isWatched,
                 onChanged: (v) => onToggle!(v ?? false),
                 activeColor: AppColors.accent,
-                checkColor: Colors.black,
+                checkColor: AppColors.shadow,
                 side: const BorderSide(color: AppColors.textSecondary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                shape: const CircleBorder(),
               )
             : null,
       ),
@@ -95,7 +95,7 @@ class EpisodeTile extends StatelessWidget {
         style: TextStyle(
           color: aired
               ? AppColors.textSecondary
-              : (isBatchRelease ? Colors.orange : AppColors.accent),
+              : (isBatchRelease ? AppColors.highlight : AppColors.accent),
           fontSize: 11,
           fontWeight: isBatchRelease ? FontWeight.bold : FontWeight.w500,
         ),
@@ -109,7 +109,9 @@ class EpisodeTile extends StatelessWidget {
         style: TextStyle(
           color: aired
               ? AppColors.textSecondary
-              : (isBatchRelease ? Colors.orange : AppColors.textSecondary),
+              : (isBatchRelease
+                  ? AppColors.highlight
+                  : AppColors.textSecondary),
           fontSize: 11,
           fontWeight: isBatchRelease ? FontWeight.bold : FontWeight.normal,
         ),
@@ -144,7 +146,7 @@ class _EpisodeStill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(10),
       child: SizedBox(
         width: _w,
         height: _h,

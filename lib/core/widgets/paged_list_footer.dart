@@ -55,7 +55,7 @@ class _PagedListFooterState extends State<PagedListFooter> {
           children: [
             const Text(
               'Impossibile caricare altri risultati',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),
             TextButton(
               onPressed: widget.onLoadMore,

@@ -21,7 +21,7 @@ import 'discover_view.dart';
 import 'widgets/search_result_tile.dart';
 import 'widgets/search_error_message.dart';
 
-// â”€â”€ Filtro attivo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Filtro attivo
 
 enum _SearchFilter {
   all,
@@ -54,7 +54,7 @@ _SearchFilter _parseFilter(String? raw) => switch (raw) {
       _ => _SearchFilter.all,
     };
 
-// â”€â”€ Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Screen
 
 class SearchScreen extends StatefulWidget {
   final String? initialFilter;
@@ -110,55 +110,69 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() => _query = '');
   }
 
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(switch (widget.initialFilter) {
+        'game' => '/games',
+        'movie' => '/movies',
+        _ => '/series'
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height -
+            MediaQuery.viewInsetsOf(context).bottom <
+        450;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // Header
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 16, 4),
+                child: Row(children: [
+                  IconButton(
+                    tooltip: 'Indietro',
+                    icon: const Icon(Icons.arrow_back,
+                        color: AppColors.textPrimary),
+                    onPressed: _back,
+                  ),
+                  Expanded(
+                      child: Text('Ricerca',
+                          style: Theme.of(context).textTheme.headlineSmall)),
+                  const SyncStatusAction(),
+                  SvgPicture.asset('assets/images/tmdb_logo.svg',
+                      width: 86, semanticsLabel: 'TMDB'),
+                ]),
+              ),
+
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
               child: Row(children: [
-                IconButton(
-                  tooltip: 'Indietro',
-                  icon: const Icon(Icons.arrow_back,
-                      color: AppColors.textPrimary),
-                  onPressed: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go(switch (widget.initialFilter) {
-                        'game' => '/games',
-                        'movie' => '/movies',
-                        _ => '/series',
-                      });
-                    }
-                  },
-                ),
+                if (compact) ...[
+                  BackButton(onPressed: _back),
+                  const SyncStatusAction()
+                ],
                 Expanded(
-                    child: Center(
-                        child: SvgPicture.asset('assets/images/tmdb_logo.svg',
-                            height: 18, semanticsLabel: 'TMDB'))),
-                const SizedBox(width: 48),
+                    child: _SearchBar(
+                  controller: _controller,
+                  onChanged: _onChanged,
+                  onSubmitted: (v) {
+                    _debounce?.cancel();
+                    setState(() => _query = v.trim());
+                  },
+                  onClear: _onClear,
+                ))
               ]),
             ),
 
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: _SearchBar(
-                controller: _controller,
-                onChanged: _onChanged,
-                onSubmitted: (v) {
-                  _debounce?.cancel();
-                  setState(() => _query = v.trim());
-                },
-                onClear: _onClear,
-              ),
-            ),
-
-            // â”€â”€ Badge filtro â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // Badge filtro
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: _FilterBadges(
@@ -167,7 +181,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
 
-            // â”€â”€ Contenuto â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // Contenuto
             Expanded(
               child: _query.isEmpty
                   ? DiscoverView(
@@ -184,7 +198,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-// â”€â”€ Barra di ricerca â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Barra di ricerca
 
 class _SearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -201,50 +215,27 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.divider, width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              autofocus: true,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              style:
-                  const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-              decoration: const InputDecoration(
-                hintText: 'Cerca serie TV, film e giochi...',
-                hintStyle:
-                    TextStyle(color: AppColors.textSecondary, fontSize: 15),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty) ...[
-            GestureDetector(
-              onTap: onClear,
-              child: const Icon(Icons.cancel,
-                  color: AppColors.textSecondary, size: 20),
-            ),
-            const SizedBox(width: 8),
-          ],
-          const SyncStatusAction(),
-          const Icon(Icons.search, color: AppColors.accent, size: 26),
-        ],
-      ),
-    );
+    return TextField(
+        controller: controller,
+        autofocus: true,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search_rounded),
+            hintText: 'Cerca serie TV, film e giochi...',
+            suffixIcon: ValueListenableBuilder(
+                valueListenable: controller,
+                builder: (_, value, child) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: 'Cancella',
+                        icon: const Icon(Icons.cancel_outlined),
+                        onPressed: onClear))));
   }
 }
 
-// â”€â”€ Badge filtro â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Badge filtro
 
 typedef _FilterDef = ({_SearchFilter type, String label});
 
@@ -263,22 +254,34 @@ class _FilterBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: _filters
-            .map((f) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _FilterBadge(
-                    label: f.label,
-                    active: active == f.type,
-                    onTap: () => onSelect(f.type),
-                  ),
-                ))
-            .toList(),
-      ),
-    );
+    return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.divider),
+                borderRadius: BorderRadius.circular(32)),
+            child: LayoutBuilder(builder: (context, box) {
+              final scroll =
+                  MediaQuery.textScalerOf(context).scale(80) * _filters.length >
+                      box.maxWidth;
+              final buttons = [
+                for (final f in _filters)
+                  _FilterBadge(
+                      label: f.label,
+                      active: active == f.type,
+                      onTap: () => onSelect(f.type))
+              ];
+              return Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: scroll
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(children: buttons))
+                      : Row(children: [
+                          for (final b in buttons) Expanded(child: b)
+                        ]));
+            })));
   }
 }
 
@@ -295,33 +298,22 @@ class _FilterBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? AppColors.divider.withAlpha(120) : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: active
-              ? null
-              : Border.all(color: AppColors.divider.withAlpha(50)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? AppColors.accent : AppColors.textSecondary,
-            fontWeight: active ? FontWeight.bold : FontWeight.w500,
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
+    return Semantics(
+        selected: active,
+        child: TextButton(
+            style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                backgroundColor:
+                    active ? AppColors.selected : Colors.transparent,
+                foregroundColor: active ? AppColors.highlight : AppColors.muted,
+                textStyle:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            onPressed: onTap,
+            child: Text(label)));
   }
 }
 
-// â”€â”€ Risultati â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Risultati
 
 class _Results extends ConsumerWidget {
   final String query;
@@ -429,7 +421,8 @@ class _Results extends ConsumerWidget {
                 Text(
                   searchErrorMessage(failed.first.error!),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 14),
+                  style:
+                      const TextStyle(color: AppColors.failure, fontSize: 14),
                 ),
                 TextButton(
                   onPressed: () {

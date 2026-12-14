@@ -41,7 +41,7 @@ Widget _primaryAction(String label, VoidCallback onPressed) => FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.accent,
-        foregroundColor: Colors.black,
+        foregroundColor: AppColors.shadow,
       ),
       child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
     );
@@ -80,7 +80,7 @@ class UpdateAvailableDialog extends StatelessWidget {
           Text(
             'Installata: $installed',
             style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                const TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           if (notes != null) ...[
             const SizedBox(height: 16),

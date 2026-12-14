@@ -114,7 +114,7 @@ class _SearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.divider, width: 1.5),
       ),
       child: Row(
@@ -173,12 +173,12 @@ class _Results extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.error_outline,
-                  color: Colors.redAccent, size: 48),
+                  color: AppColors.failure, size: 48),
               const SizedBox(height: 12),
               Text(
                 e.toString(),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                style: const TextStyle(color: AppColors.failure, fontSize: 14),
               ),
             ],
           ),

@@ -40,9 +40,12 @@ void main() {
     final app = (await tester.runAsync(seedGames))!;
     addTearDown(() => app.dispose(tester));
     await mountLibrary(tester, app, const GamesScreen());
-    expect(find.text('4 giochi in libreria'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel(RegExp('4 titoli in libreria')), findsOneWidget);
     expect(find.text(backlogTitle), findsOneWidget);
-    expect(find.text('PlayStation 5'), findsOneWidget);
+    expect(find.text('PS5'), findsOneWidget);
+    expect(
+        tester.widget<Text>(find.text('PS5')).semanticsLabel, 'PlayStation 5');
 
     await tester.tap(find.text('In Uscita'));
     await app.flush(tester);

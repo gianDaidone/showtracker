@@ -76,7 +76,7 @@ class _SeasonSectionState extends ConsumerState<SeasonSection> {
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 15,
+                                fontSize: 19,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -98,7 +98,18 @@ class _SeasonSectionState extends ConsumerState<SeasonSection> {
                   ),
                 ),
               ),
-              const Divider(height: 1, color: AppColors.divider),
+              if (watched != null && widget.season.episodeCount > 0)
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: LinearProgressIndicator(
+                        value:
+                            (watched / widget.season.episodeCount).clamp(0, 1),
+                        minHeight: 5,
+                        trackGap: 0,
+                        stopIndicatorRadius: 0,
+                        borderRadius: BorderRadius.circular(4)))
+              else
+                const Divider(height: 1, color: AppColors.divider),
             ],
           ),
         ),
@@ -191,7 +202,7 @@ class _SeasonEpisodesState extends ConsumerState<_SeasonEpisodes> {
             isRecoverableSeriesError(e)
                 ? 'Impossibile caricare gli episodi. Controlla la connessione e riprova.'
                 : 'Errore nel caricamento episodi: riprova più tardi.',
-            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+            style: const TextStyle(color: AppColors.failure, fontSize: 13),
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_tabs.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +61,21 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final groups = ref.watch(visibleWatchingShowsProvider).whenData((shows) {
+      final threshold = DateTime.now().subtract(const Duration(days: 30));
+      final active = <ShowWithWatchedEpisodes>[];
+      final inactive = <ShowWithWatchedEpisodes>[];
+      for (final item in shows) {
+        final last = item.show.lastWatchedAt;
+        if (last != null && last.isBefore(threshold)) {
+          inactive.add(item);
+        } else {
+          active.add(item);
+        }
+      }
+      return (active: active, inactive: inactive);
+    });
+    final activeCount = groups.value?.active.length ?? 0;
     final allShowsAsync = ref.watch(trackedShowsProvider);
     final totalCount = allShowsAsync.value?.length ?? 0;
     final isLoading = allShowsAsync.isLoading && !allShowsAsync.hasValue;
@@ -71,24 +87,27 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
           children: [
             // ── Header ────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child:
                   _SeriesHeader(totalCount: totalCount, isLoading: isLoading),
             ),
 
             // ── TabBar ────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-              child: _SeriesTabBar(controller: _tabController),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: LibraryTabs(controller: _tabController, labels: [
+                activeCount == 0 ? 'Da Vedere' : 'Da Vedere ($activeCount)',
+                'In Uscita'
+              ]),
             ),
 
             // ── TabBarView ────────────────────────────────────────────
             Expanded(
               child: TabBarView(
                 controller: _tabController,
-                children: const [
-                  _DaVedereTab(),
-                  _InUscitaTab(),
+                children: [
+                  _DaVedereTab(groups: groups),
+                  const _InUscitaTab(),
                 ],
               ),
             ),
@@ -99,57 +118,15 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
   }
 }
 
-// ── TabBar ────────────────────────────────────────────────────────────────────
-
-class _SeriesTabBar extends StatelessWidget {
-  final TabController controller;
-  const _SeriesTabBar({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.divider, width: 1),
-      ),
-      child: TabBar(
-        controller: controller,
-        tabs: const [
-          Tab(text: 'Da Vedere'),
-          Tab(text: 'In Uscita'),
-        ],
-        labelColor: AppColors.textPrimary,
-        unselectedLabelColor: AppColors.textSecondary.withAlpha(120),
-        indicator: BoxDecoration(
-          color: Colors.white.withAlpha(24),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        padding: const EdgeInsets.all(4),
-      ),
-    );
-  }
-}
-
 // ── Tab "Da Vedere" ───────────────────────────────────────────────────────────
 
 class _DaVedereTab extends ConsumerStatefulWidget {
-  const _DaVedereTab();
+  const _DaVedereTab({required this.groups});
+  final AsyncValue<
+      ({
+        List<ShowWithWatchedEpisodes> active,
+        List<ShowWithWatchedEpisodes> inactive
+      })> groups;
 
   @override
   ConsumerState<_DaVedereTab> createState() => _DaVedereTabState();
@@ -163,37 +140,37 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final visibleAsync = ref.watch(visibleWatchingShowsProvider);
+
     final allShowsAsync = ref.watch(trackedShowsProvider);
     final totalCount = allShowsAsync.value?.length ?? 0;
 
-    return visibleAsync.when(
+    return widget.groups.when(
       skipLoadingOnReload: true,
-      loading: () => const _SkeletonListView(
-        title: 'Da Vedere',
-        borderColor: Colors.orange,
-      ),
+      loading: () => const _SkeletonListView(featured: true),
       error: (e, _) => const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
             'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       ),
-      data: (shows) {
+      data: (groups) {
+        final daVedere = groups.active;
+        final nonVisti = groups.inactive;
+        final empty = daVedere.isEmpty && nonVisti.isEmpty;
         // We still need to know if they have ANY shows tracked to show the right empty state
         final watchingRaw =
             ref.read(watchingShowsWithEpisodesProvider).value ?? [];
-        if (watchingRaw.isEmpty && shows.isEmpty) {
+        if (watchingRaw.isEmpty && empty) {
           return _EmptyWatching(totalCount: totalCount);
         }
 
-        if (shows.isEmpty) {
+        if (empty) {
           return const Center(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: EdgeInsets.all(32),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -201,7 +178,7 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
                   Icon(
                     Icons.done_all,
                     size: 64,
-                    color: Color(0xFF4CAF50),
+                    color: AppColors.success,
                   ),
                   SizedBox(height: 16),
                   Text(
@@ -225,21 +202,6 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
           );
         }
 
-        final now = DateTime.now();
-        final threshold = now.subtract(const Duration(days: 30));
-
-        final daVedere = <ShowWithWatchedEpisodes>[];
-        final nonVisti = <ShowWithWatchedEpisodes>[];
-
-        for (final showData in shows) {
-          final lastWatchedAt = showData.show.lastWatchedAt;
-          if (lastWatchedAt != null && lastWatchedAt.isBefore(threshold)) {
-            nonVisti.add(showData);
-          } else {
-            daVedere.add(showData);
-          }
-        }
-
         final daVedereIndices = {
           for (var i = 0; i < daVedere.length; i++) daVedere[i].show.id: i,
         };
@@ -251,33 +213,14 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
           slivers: [
             const SliverPadding(padding: EdgeInsets.only(top: 12)),
             if (daVedere.isNotEmpty) ...[
-              SliverToBoxAdapter(
-                key: const ValueKey('watching-header'),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                          left: BorderSide(color: Colors.orange, width: 4)),
-                    ),
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      'Da Vedere (${daVedere.length})',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               SliverList(
                 key: const ValueKey('watching-list'),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => NextEpisodeCard(
                     key: ValueKey(daVedere[index].show.id),
                     showData: daVedere[index],
+                    featured: index == 0,
+                    sectionStart: index == 1,
                   ),
                   // Una rimozione sposta gli indici: la sola ValueKey non
                   // permette al delegate lazy di ritrovare gli elementi vivi.
@@ -292,21 +235,8 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
                 key: const ValueKey('inactive-header'),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                          left: BorderSide(color: Colors.grey, width: 4)),
-                    ),
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      'Non visti da tempo (${nonVisti.length})',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                  child: Text('Non visti da tempo (${nonVisti.length})',
+                      style: Theme.of(context).textTheme.titleLarge),
                 ),
               ),
               SliverList(
@@ -358,7 +288,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
           child: Text(
             'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       ),
@@ -397,30 +327,20 @@ class _SeriesHeader extends StatelessWidget {
       children: [
         Expanded(
           child: LibraryHeaderLink(
-            icon: Icons.tv_rounded,
-            title: 'Le Mie Serie',
+            icon: Icons.live_tv_outlined,
+            title: 'Serie',
             tooltip: 'Vai alle mie serie',
             onTap: () => context.push('/series/list'),
             subtitle: isLoading
-                ? Container(
-                    width: 100,
-                    height: 14,
-                    margin: const EdgeInsets.only(top: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.divider,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  )
-                : Text(
-                    totalCount == 0
-                        ? 'Nessuna serie aggiunta'
-                        : '$totalCount '
-                            '${totalCount == 1 ? 'serie seguita' : 'serie seguite'}',
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : Text('$totalCount',
+                    semanticsLabel: '$totalCount titoli in libreria',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 15,
-                    ),
-                  ),
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 18)),
           ),
         ),
         const SyncStatusAction(),
@@ -464,7 +384,7 @@ class _EmptyWatching extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               totalCount == 0
-                  ? 'Cerca una serie con 🔍 e inizia a tracciarla.'
+                  ? 'Cerca una serie e inizia a seguirla.'
                   : 'Apri una serie e imposta lo status su "In visione".',
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.textSecondary),
@@ -477,13 +397,14 @@ class _EmptyWatching extends StatelessWidget {
                 label: const Text('Cerca una serie'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.black,
+                  foregroundColor: AppColors.shadow,
                 ),
               )
             else
               OutlinedButton.icon(
                 onPressed: () => context.push('/series/list'),
-                icon: const Icon(Icons.tv_rounded, color: AppColors.accent),
+                icon:
+                    const Icon(Icons.live_tv_outlined, color: AppColors.accent),
                 label: const Text(
                   'Vai alle mie serie',
                   style: TextStyle(color: AppColors.accent),
@@ -507,7 +428,7 @@ class _EmptyUpcoming extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -542,61 +463,21 @@ class _EmptyUpcoming extends StatelessWidget {
 // ── Skeleton Loader con Header ────────────────────────────────────────────────
 
 class _SkeletonListView extends StatelessWidget {
-  final String? title;
-  final Color borderColor;
-
-  const _SkeletonListView({
-    this.title,
-    this.borderColor = AppColors.accent,
-  });
-
+  final bool featured;
+  const _SkeletonListView({this.featured = false});
   @override
-  Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        const SliverPadding(padding: EdgeInsets.only(top: 12)),
-        if (title != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: Container(
-                decoration: BoxDecoration(
-                  border:
-                      Border(left: BorderSide(color: borderColor, width: 4)),
-                ),
-                padding: const EdgeInsets.only(left: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      title!,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    )),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 36,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: AppColors.divider,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+  Widget build(BuildContext context) => CustomScrollView(
+        slivers: [
+          const SliverPadding(padding: EdgeInsets.only(top: 12)),
+          if (featured)
+            const SliverToBoxAdapter(
+                child: NextEpisodeSkeletonCard(featured: true)),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => const NextEpisodeSkeletonCard(),
+              childCount: 4,
             ),
           ),
-        SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => const NextEpisodeSkeletonCard(),
-            childCount: 4,
-          ),
-        ),
-      ],
-    );
-  }
+        ],
+      );
 }

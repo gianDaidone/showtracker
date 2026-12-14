@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/library_media_card.dart';
 import '../../../../core/widgets/media_image.dart';
 import '../../data/models/tmdb_episode.dart';
 import '../../data/models/tmdb_show_detail.dart';
@@ -71,7 +72,7 @@ class _UpcomingEpisodeCardState extends ConsumerState<UpcomingEpisodeCard> {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: AppColors.surface,
+      color: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Column(
@@ -190,68 +191,38 @@ class _UpcomingEpisodeRow extends StatelessWidget {
           );
     final posterPath = show.posterPath;
 
-    return InkWell(
+    return LibraryMediaCard(
+      title: show.title,
+      upcoming: true,
+      margin: const EdgeInsets.symmetric(vertical: 2),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                width: 42,
-                height: 60,
-                child: posterPath == null
-                    ? const _ImageFallback()
-                    : MediaImage(
-                        source: MediaImageSource.tmdbPoster,
-                        imageUrl: 'https://image.tmdb.org/t/p/w185$posterPath',
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) =>
-                            const ColoredBox(color: AppColors.divider),
-                        errorWidget: (_, __, ___) => const _ImageFallback(),
-                      ),
-              ),
+      thumbnail: posterPath == null
+          ? const _ImageFallback()
+          : MediaImage(
+              source: MediaImageSource.tmdbPoster,
+              imageUrl: 'https://image.tmdb.org/t/p/w185$posterPath',
+              fit: BoxFit.cover,
+              placeholder: (_, __) =>
+                  const ColoredBox(color: AppColors.divider),
+              errorWidget: (_, __, ___) => const _ImageFallback(),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    show.title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  EpisodeCodeBadge(
-                    season: seasonNumber,
-                    episode: episode.episodeNumber,
-                    seasonName: seasonName,
-                  ),
-                ],
-              ),
-            ),
-            if (timeLabel != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  timeLabel,
-                  semanticsLabel: 'Orario di uscita $timeLabel',
-                  style: const TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-          ],
-        ),
+      details: EpisodeCodeBadge(
+        season: seasonNumber,
+        episode: episode.episodeNumber,
+        seasonName: seasonName,
       ),
+      action: timeLabel == null
+          ? null
+          : Text(
+              timeLabel,
+              semanticsLabel: 'Orario di uscita $timeLabel',
+              style: const TextStyle(
+                color: AppColors.accent,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_filter.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +72,7 @@ class _DetailBody extends ConsumerWidget {
                     'Trama',
                     style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -111,11 +112,16 @@ class _BackdropAppBarState extends ConsumerState<_BackdropAppBar> {
   @override
   Widget build(BuildContext context) {
     return SliverAppBar(
-      expandedHeight: 220,
+      expandedHeight: widget.detail.backdropUrl == null
+          ? kToolbarHeight
+          : (MediaQuery.sizeOf(context).width * .8).clamp(240, 390),
       pinned: true,
       backgroundColor: AppColors.background,
       surfaceTintColor: Colors.transparent,
       leading: IconButton(
+        style:
+            IconButton.styleFrom(backgroundColor: AppColors.ink.withAlpha(145)),
+        tooltip: 'Indietro',
         icon: const Icon(Icons.arrow_back),
         onPressed: () {
           if (context.canPop()) {
@@ -148,8 +154,13 @@ class _BackdropAppBarState extends ConsumerState<_BackdropAppBar> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, AppColors.background],
-                        stops: [0.5, 1.0],
+                        colors: [
+                          AppColors.ink,
+                          Colors.transparent,
+                          Colors.transparent,
+                          AppColors.background
+                        ],
+                        stops: [0, .24, .55, 1],
                       ),
                     ),
                   ),
@@ -220,28 +231,23 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Poster
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: 90,
-            height: 135,
-            child: detail.posterUrl != null
-                ? MediaImage(
-                    source: MediaImageSource.tmdbPoster,
-                    imageUrl: detail.posterUrl!,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) =>
-                        const ColoredBox(color: AppColors.divider),
-                  )
-                : const ColoredBox(
-                    color: AppColors.divider,
-                    child: Icon(Icons.movie,
-                        color: AppColors.textSecondary, size: 36),
-                  ),
+        if (detail.backdropUrl == null && detail.posterUrl != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 90,
+              height: 135,
+              child: MediaImage(
+                source: MediaImageSource.tmdbPoster,
+                imageUrl: detail.posterUrl!,
+                fit: BoxFit.cover,
+                placeholder: (_, __) =>
+                    const ColoredBox(color: AppColors.divider),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 14),
+          const SizedBox(width: 14),
+        ],
         // Testo
         Expanded(
           child: Column(
@@ -251,7 +257,9 @@ class _Header extends StatelessWidget {
                 detail.title,
                 style: const TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 20,
+                  fontSize: 32,
+                  letterSpacing: -1,
+                  height: 1.05,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -305,7 +313,7 @@ class _Header extends StatelessWidget {
                               g,
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
-                                fontSize: 10,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -389,12 +397,13 @@ class _TrackButtonState extends ConsumerState<_TrackButton> {
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.black),
+                    strokeWidth: 2, color: AppColors.shadow),
               )
-            : const Icon(Icons.add, color: Colors.black),
+            : const Icon(Icons.add, color: AppColors.shadow),
         label: const Text(
           'Aggiungi alla libreria',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          style:
+              TextStyle(color: AppColors.shadow, fontWeight: FontWeight.bold),
         ),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
@@ -438,7 +447,7 @@ class _RemoveMovieButtonState extends ConsumerState<_RemoveMovieButton> {
         icon: const Icon(Icons.delete_outline, size: 18),
         label: const Text('Rimuovi dalla libreria'),
         style: TextButton.styleFrom(
-          foregroundColor: Colors.redAccent,
+          foregroundColor: AppColors.failure,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
         ),
@@ -465,7 +474,7 @@ class _RemoveMovieButtonState extends ConsumerState<_RemoveMovieButton> {
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Rimuovi',
-                style: TextStyle(color: Colors.redAccent)),
+                style: TextStyle(color: AppColors.failure)),
           ),
         ],
       ),
@@ -505,32 +514,15 @@ class _StatusSelector extends ConsumerWidget {
       child: Row(
         children: movieStatuses.map((s) {
           final selected = trackedMovie.status == s;
-          return GestureDetector(
-            onTap: () => ref
-                .read(trackedMoviesProvider.notifier)
-                .updateStatus(trackedMovie.id, s),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: selected
-                    ? AppColors.divider.withAlpha(120)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-                border: selected
-                    ? null
-                    : Border.all(color: AppColors.divider.withAlpha(50)),
-              ),
-              child: Text(
-                s.label,
-                style: TextStyle(
-                  color: selected ? AppColors.accent : AppColors.textSecondary,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          );
+          return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: LibraryFilter(
+                label: s.label,
+                isSelected: selected,
+                onTap: () => ref
+                    .read(trackedMoviesProvider.notifier)
+                    .updateStatus(trackedMovie.id, s),
+              ));
         }).toList(),
       ),
     );
@@ -551,7 +543,7 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+            const Icon(Icons.error_outline, size: 48, color: AppColors.failure),
             const SizedBox(height: 12),
             Text(
               error,

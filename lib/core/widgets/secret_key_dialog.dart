@@ -52,6 +52,8 @@ class _SecretKeyDialogState extends State<SecretKeyDialog> {
         canPop: !_saving,
         child: AlertDialog(
           title: Text(widget.title),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
           content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (widget.description != null) Text(widget.description!),
@@ -62,8 +64,10 @@ class _SecretKeyDialogState extends State<SecretKeyDialog> {
                 enableSuggestions: false,
                 maxLength: 512,
                 enabled: !_saving,
-                decoration:
-                    InputDecoration(labelText: 'API Key', errorText: _error)),
+                decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.key_rounded),
+                    labelText: 'API Key',
+                    errorText: _error)),
             if (widget.help != null) widget.help!,
           ])),
           actions: [

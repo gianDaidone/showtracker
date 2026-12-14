@@ -46,8 +46,13 @@ schermate di dettaglio/lista in `presentation/`.
   il titolo dell'episodio, nella colonna del testo, e richiede un totale noto
   compatibile con il prossimo episodio. Se il riepilogo non ha un totale,
   la card usa il conteggio locale della stagione o del cour.
-- La miniatura segue l'altezza del contenuto della card fino a 112 px logici.
-  Nelle card più alte resta allineata in alto e il testo può andare a capo.
+- Il selettore conta le serie attive della stessa partizione visualizzata.
+  «Non visti da tempo» ha il proprio conteggio. Il primo episodio attivo
+  con indice zero usa il formato panoramico anche senza immagine.
+  In dettaglio, stagioni, episodi e stato precedono il titolo «Episodi».
+  Le azioni per il visto restano nella home, nelle righe e nel foglio episodio.
+- Le miniature hanno le stesse dimensioni di Film e Giochi. Il testo può
+  andare a capo senza ridimensionare le immagini.
 - `computeNextToWatch` prosegue dal massimo episodio visto nella massima stagione
   vista; non è un algoritmo di ricerca del primo buco nella cronologia.
 - Avanzare stagione solo con totale noto e positivo. Per cour in produzione,
@@ -84,8 +89,10 @@ Numerazione e fallback anime: [09](09-anime-pipeline.md).
 
 - L'header mostra il conteggio della libreria e apre l'elenco completo. La
   ricerca si apre con il filtro del dominio.
+- Da Vedere e Backlog mostrano il primo elemento in evidenza una volta sola.
+  Film usa poster, anno e data di aggiunta locali, senza richiedere il dettaglio.
 - Le card di Da Vedere, Backlog e Giocati mostrano il titolo su più righe.
-  La copertina può seguire il contenuto fino a 112 px logici. I giochi
+  Il formato delle copertine è condiviso con Serie. I giochi
   mostrano fino a due piattaforme e i voti già disponibili.
 - In Uscita usa una timeline per giorno locale, anche oltre i 30 giorni.
   La data compare nell'intestazione. I giochi in backlog senza una data

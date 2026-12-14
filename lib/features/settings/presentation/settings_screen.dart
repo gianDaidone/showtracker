@@ -25,15 +25,6 @@ class SettingsScreen extends ConsumerWidget {
     final gamesCount =
         kEnableGames ? ref.watch(trackedGamesProvider).value?.length ?? 0 : 0;
 
-    final summary = showsCount + moviesCount + gamesCount == 0
-        ? 'Nessun titolo nella libreria'
-        : [
-            '$showsCount serie',
-            '$moviesCount film',
-            if (kEnableGames)
-              '$gamesCount ${gamesCount == 1 ? 'gioco' : 'giochi'}',
-          ].join(' · ');
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -41,9 +32,9 @@ class SettingsScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── Header ────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: _ProfileHeader(summary: summary),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _ProfileHeader(),
             ),
 
             // ── Content ───────────────────────────────────────────────
@@ -51,9 +42,24 @@ class SettingsScreen extends ConsumerWidget {
               child: CustomScrollView(
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
+                        if (showsCount + moviesCount + gamesCount == 0)
+                          const Text('Nessun titolo nella libreria',
+                              style: TextStyle(color: AppColors.muted))
+                        else
+                          _CollectionBanner(counts: [
+                            (Icons.live_tv_outlined, showsCount, 'Serie'),
+                            (Icons.movie_outlined, moviesCount, 'Film'),
+                            if (kEnableGames)
+                              (
+                                Icons.videogame_asset_outlined,
+                                gamesCount,
+                                'Giochi'
+                              )
+                          ]),
+                        const SizedBox(height: 20),
                         const SettingsSectionTitle('Account'),
                         const SettingsGroup(
                           children: [
@@ -112,29 +118,24 @@ class SettingsScreen extends ConsumerWidget {
 // ── Header ────────────────────────────────────────────────────────────────────
 
 class _ProfileHeader extends StatelessWidget {
-  final String summary;
-  const _ProfileHeader({required this.summary});
+  const _ProfileHeader();
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: Semantics(
-            header: true,
-            child: SectionHeaderTitle(
-              icon: Icons.person_rounded,
-              title: 'Profilo',
-              subtitle: Text(
-                summary,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ),
+            child: Semantics(
+                header: true,
+                child: const SectionHeaderTitle(
+                    icon: Icons.person_outline, title: 'Profilo'))),
+        IconButton.filledTonal(
+            tooltip: 'Apri trasferimento',
+            style: IconButton.styleFrom(
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.textPrimary),
+            onPressed: () => context.push('/sync'),
+            icon: const Icon(Icons.sync_rounded)),
         const SyncStatusAction(),
       ],
     );
@@ -161,4 +162,88 @@ class _Footer extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _CollectionBanner extends StatelessWidget {
+  const _CollectionBanner({required this.counts});
+  final List<(IconData, int, String)> counts;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: CustomPaint(
+          painter: const _Ridges(),
+          child: Container(
+              decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.divider),
+                  borderRadius: BorderRadius.circular(20)),
+              padding: const EdgeInsets.fromLTRB(10, 48, 10, 18),
+              child: LayoutBuilder(builder: (context, box) {
+                final width = box.maxWidth / counts.length;
+                final stacked =
+                    width < MediaQuery.textScalerOf(context).scale(64);
+                return Wrap(runSpacing: 16, children: [
+                  for (final (icon, count, label) in counts)
+                    SizedBox(
+                        width: stacked ? box.maxWidth : width,
+                        child: Semantics(
+                            container: true,
+                            label: '$count $label',
+                            excludeSemantics: true,
+                            child: Flex(
+                                direction:
+                                    stacked ? Axis.horizontal : Axis.vertical,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  icon == Icons.live_tv_outlined
+                                      ? const SeriesSymbol(size: 28)
+                                      : Icon(icon,
+                                          color: AppColors.highlight, size: 30),
+                                  const SizedBox(width: 10, height: 6),
+                                  Text('$count',
+                                      style: const TextStyle(
+                                          color: AppColors.textPrimary,
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w800)),
+                                  const SizedBox(width: 8),
+                                  Text(label,
+                                      style: const TextStyle(
+                                          color: AppColors.muted,
+                                          fontSize: 15)),
+                                ])))
+                ]);
+              }))));
+}
+
+class _Ridges extends CustomPainter {
+  const _Ridges();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+        bounds,
+        Paint()
+          ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.accent, AppColors.selected, AppColors.surface],
+              stops: [0, .4, .7]).createShader(bounds));
+    for (final (layer, points) in const [
+      [0.2, 0.12, 0.18, 0.10, 0.16, 0.08, 0.14, 0.05, 0.13, 0.09, 0.17],
+      [0.11, 0.19, 0.13, 0.21, 0.22, 0.14, 0.18, 0.23, 0.14, 0.20, 0.15],
+      [0.22, 0.17, 0.26, 0.20, 0.27, 0.24, 0.19, 0.25, 0.21, 0.27, 0.24],
+    ].indexed) {
+      final path = Path()..moveTo(0, size.height);
+      for (final (index, h) in points.indexed) {
+        path.lineTo(size.width * index / (points.length - 1), h * 170);
+      }
+      path
+        ..lineTo(size.width, size.height)
+        ..close();
+      canvas.drawPath(
+          path, Paint()..color = AppColors.ink.withAlpha(90 + layer * 30));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ridges oldDelegate) => false;
 }

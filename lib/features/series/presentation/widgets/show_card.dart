@@ -18,10 +18,10 @@ class ShowCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         onTap: () => context.push('/series/detail/${show.tmdbId}'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
           child: Row(
@@ -39,7 +39,7 @@ class ShowCard extends ConsumerWidget {
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 17,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -114,11 +114,11 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
 
   static const _colors = {
-    MediaStatus.watching: Color(0xFFFF9C01),
-    MediaStatus.completed: Color(0xFF4CAF50),
-    MediaStatus.paused: Color(0xFFFFC107),
-    MediaStatus.dropped: Color(0xFFF44336),
-    MediaStatus.planToWatch: Color(0xFF2196F3),
+    MediaStatus.watching: AppColors.highlight,
+    MediaStatus.completed: AppColors.success,
+    MediaStatus.paused: AppColors.highlight,
+    MediaStatus.dropped: AppColors.failure,
+    MediaStatus.planToWatch: AppColors.muted,
   };
 
   @override
@@ -127,13 +127,15 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withAlpha(120),
-        borderRadius: BorderRadius.circular(4),
+        color: color.withAlpha(38),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         status.label,
         style: const TextStyle(
-            color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            color: AppColors.textPrimary,
+            fontSize: 12,
+            fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -160,7 +162,7 @@ class _Progress extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: pct,
-            backgroundColor: Colors.white.withAlpha(30),
+            backgroundColor: AppColors.textPrimary.withAlpha(30),
             valueColor: const AlwaysStoppedAnimation(AppColors.accent),
             minHeight: 6,
           ),

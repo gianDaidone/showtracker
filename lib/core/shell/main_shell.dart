@@ -1,3 +1,4 @@
+import '../widgets/section_header_title.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -21,27 +22,27 @@ class _MainShellState extends State<MainShell> {
   static const _tabs = [
     (
       branch: 0,
-      icon: Icons.tv_outlined,
-      activeIcon: Icons.tv_rounded,
+      icon: Icons.live_tv_outlined,
+      activeIcon: Icons.live_tv_rounded,
       label: 'Serie'
     ),
     (
       branch: 1,
       icon: Icons.movie_outlined,
-      activeIcon: Icons.movie,
+      activeIcon: Icons.movie_outlined,
       label: 'Film'
     ),
     if (kEnableGames)
       (
         branch: 2,
         icon: Icons.videogame_asset_outlined,
-        activeIcon: Icons.videogame_asset,
+        activeIcon: Icons.videogame_asset_outlined,
         label: 'Giochi'
       ),
     (
       branch: 3,
       icon: Icons.person_outline,
-      activeIcon: Icons.person,
+      activeIcon: Icons.person_outline,
       label: 'Profilo'
     ),
     if (kDebugMode)
@@ -55,6 +56,9 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
     final currentIndex = widget.navigationShell.currentIndex;
     final isSearch = currentIndex == 4;
     final isDebug = kDebugMode && currentIndex == 5;
@@ -67,14 +71,17 @@ class _MainShellState extends State<MainShell> {
         1.0,
         (MediaQuery.sizeOf(context).width -
                 MediaQuery.paddingOf(context).horizontal -
-                32) /
+                26) /
             _tabs.length);
     var navigationHeight = 64.0;
     for (final tab in _tabs) {
       final painter = TextPainter(
         text: TextSpan(
             text: tab.label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+            style: const TextStyle(
+                fontFamily: 'Geist',
+                fontSize: 12,
+                fontWeight: FontWeight.w600)),
         textScaler: MediaQuery.textScalerOf(context),
         textDirection: Directionality.of(context),
       )..layout(maxWidth: tabWidth);
@@ -84,86 +91,100 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       body: widget.navigationShell,
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          height: navigationHeight,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(60),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              )
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final activeIndex = isSearch ? _lastSectionIndex : currentIndex;
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : SafeArea(
+              child: Container(
+                height: navigationHeight,
+                margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border.all(color: AppColors.divider),
+                  borderRadius: BorderRadius.circular(32),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.shadow.withAlpha(60),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    )
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final activeIndex =
+                        isSearch ? _lastSectionIndex : currentIndex;
 
-              return Stack(
-                children: [
-                  // Icone e testi
-                  Row(
-                    children: List.generate(_tabs.length, (index) {
-                      final t = _tabs[index];
-                      final isSelected = t.branch == activeIndex;
-                      return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            widget.navigationShell.goBranch(
-                              t.branch,
-                              initialLocation: t.branch == currentIndex,
+                    return Stack(
+                      children: [
+                        // Icone e testi
+                        Row(
+                          children: List.generate(_tabs.length, (index) {
+                            final t = _tabs[index];
+                            final isSelected = t.branch == activeIndex;
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  widget.navigationShell.goBranch(
+                                    t.branch,
+                                    initialLocation: t.branch == currentIndex,
+                                  );
+                                },
+                                child: Semantics(
+                                    button: true,
+                                    selected: isSelected,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        AnimatedScale(
+                                          duration: motion,
+                                          curve: Curves.easeOutBack,
+                                          scale: isSelected ? 1.06 : 1.0,
+                                          child: t.branch == 0
+                                              ? SeriesSymbol(
+                                                  size: 24,
+                                                  color: isSelected
+                                                      ? AppColors.accent
+                                                      : AppColors.muted)
+                                              : Icon(
+                                                  isSelected
+                                                      ? t.activeIcon
+                                                      : t.icon,
+                                                  color: isSelected
+                                                      ? AppColors.accent
+                                                      : AppColors.muted,
+                                                  size: 24,
+                                                ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        AnimatedDefaultTextStyle(
+                                          duration: motion,
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? AppColors.accent
+                                                : AppColors.muted,
+                                            fontFamily: 'Geist',
+                                            fontSize: 12,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                          ),
+                                          child: Text(t.label),
+                                        ),
+                                      ],
+                                    )),
+                              ),
                             );
-                          },
-                          child: Semantics(
-                              button: true,
-                              selected: isSelected,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AnimatedScale(
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeOutBack,
-                                    scale: isSelected ? 1.15 : 1.0,
-                                    child: Icon(
-                                      isSelected ? t.activeIcon : t.icon,
-                                      color: isSelected
-                                          ? AppColors.accent
-                                          : AppColors.textSecondary,
-                                      size: 24,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  AnimatedDefaultTextStyle(
-                                    duration: const Duration(milliseconds: 300),
-                                    style: TextStyle(
-                                      color: isSelected
-                                          ? AppColors.accent
-                                          : AppColors.textSecondary,
-                                      fontSize: 11,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                    ),
-                                    child: Text(t.label),
-                                  ),
-                                ],
-                              )),
+                          }),
                         ),
-                      );
-                    }),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
     );
   }
 }

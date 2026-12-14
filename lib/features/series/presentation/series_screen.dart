@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_filter.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,7 +90,7 @@ class _SeriesListScreenState extends ConsumerState<SeriesListScreen> {
             child: Text(
               'Caricamento non riuscito. Controlla la connessione e riprova.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: AppColors.failure),
             ),
           ),
         ),
@@ -127,14 +128,14 @@ class _SeriesListScreenState extends ConsumerState<SeriesListScreen> {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    _FilterChip(
+                    LibraryFilter(
                       label: 'Tutti',
                       isSelected: _selectedStatus == null,
                       onTap: () => setState(() => _selectedStatus = null),
                     ),
                     ...MediaStatus.values.map((status) => Padding(
                           padding: const EdgeInsets.only(left: 8),
-                          child: _FilterChip(
+                          child: LibraryFilter(
                             label: status.label,
                             isSelected: _selectedStatus == status,
                             onTap: () =>
@@ -162,7 +163,7 @@ class _NoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -177,7 +178,7 @@ class _NoResults extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 16,
+                fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -196,7 +197,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -224,47 +225,10 @@ class _EmptyState extends StatelessWidget {
               label: const Text('Cerca una serie'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.shadow,
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.divider,
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.black : AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
         ),
       ),
     );

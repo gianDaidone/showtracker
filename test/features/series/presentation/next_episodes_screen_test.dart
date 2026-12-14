@@ -1,3 +1,4 @@
+import 'package:showtracker/core/router/app_router.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,6 +117,17 @@ void main() {
     expect(find.text('Da Vedere (1)'), findsOneWidget);
     expect(find.byType(NextEpisodeCard), findsOneWidget);
     expect(find.text('Primo episodio'), findsOneWidget);
+    final router = app.container.read(appRouterProvider);
+    router.push('/series/detail/42');
+    await app.flush(tester);
+    expect(find.textContaining(RegExp('Segna S[0-9]+ E')), findsNothing);
+    final heading = find.byKey(const ValueKey('episodes-heading'));
+    for (final label in ['Stagioni', 'Stato']) {
+      expect(tester.getBottomLeft(find.text(label)).dy,
+          lessThan(tester.getTopLeft(heading).dy));
+    }
+    router.pop();
+    await app.flush(tester);
     await tester.tap(find.byIcon(Icons.check));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 699));
@@ -207,26 +219,9 @@ void main() {
     expect(tester.widget<Text>(find.text(title)).maxLines, isNull);
     expect(find.text('+2 ep'), findsOneWidget);
     expect(tester.widget<LinearProgressIndicator>(progress).value, 1 / 5);
-    final thumbnail = find.descendant(
-      of: card,
-      matching: find.byType(ClipRRect),
-    );
-    tester.view.physicalSize = const Size(1024, 860);
-    tester.platformDispatcher.textScaleFactorTestValue = 1;
-    await tester.pump();
-    final normalThumbnail = tester.getRect(thumbnail);
-    expect(normalThumbnail.height, greaterThan(68));
-    expect(
-        normalThumbnail.bottom, closeTo(tester.getRect(progress).bottom, 0.5));
-
-    tester.view.physicalSize = const Size(320, 860);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    await tester.pump();
-    final tallThumbnail = tester.getRect(thumbnail);
-    expect(tallThumbnail.height, 112);
-    expect(
-        tallThumbnail.top, closeTo(tester.getRect(find.text(title)).top, 0.5));
-    expect(tallThumbnail.bottom, lessThan(tester.getRect(progress).bottom));
+    // Even without a poster the first episode keeps its panoramic frame.
+    expect(find.text('PROSSIMO EPISODIO'), findsOneWidget);
+    expect(find.byIcon(Icons.tv), findsOneWidget);
     tester.platformDispatcher.textScaleFactorTestValue = 1.4;
     await tester.pump();
 
@@ -239,6 +234,8 @@ void main() {
     expect(progressRect.top, greaterThan(episodeTitleRect.bottom));
     expect(progressRect.right, lessThan(tester.getRect(markButton).left));
 
+    await tester.ensureVisible(markButton);
+    await tester.pumpAndSettle();
     await tester.tap(markButton);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 699));
@@ -292,7 +289,8 @@ void main() {
 
     await _pumpNarrowSeries(tester, app, initialTab: 1);
 
-    expect(find.textContaining('Domani · '), findsOneWidget);
+    expect(find.text('Domani'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Domani · [0-9]+ ')), findsOneWidget);
     expect(find.textContaining('Prossimamente'), findsNothing);
     expect(find.textContaining('In Arrivo'), findsNothing);
     expect(tester.widget<Text>(find.text(longTitle)).maxLines, isNull);

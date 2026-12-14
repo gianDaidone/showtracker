@@ -95,12 +95,12 @@ class _ToastBannerState extends State<_ToastBanner>
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    
+
     final Color color;
     final IconData icon;
     switch (widget.type) {
       case ToastType.error:
-        color = Colors.redAccent;
+        color = AppColors.failure;
         icon = Icons.error_outline;
         break;
       case ToastType.success:
@@ -124,56 +124,56 @@ class _ToastBannerState extends State<_ToastBanner>
           child: FadeTransition(
             opacity: _fade,
             child: GestureDetector(
-            onTap: _dismiss,
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border(
-                    left: BorderSide(color: color, width: 4),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(100),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+              onTap: _dismiss,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border(
+                      left: BorderSide(color: color, width: 4),
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    if (widget.type == ToastType.info)
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: color,
-                        ),
-                      )
-                    else
-                      Icon(icon, color: color, size: 20),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        widget.message,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 13,
-                          height: 1.4,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadow.withAlpha(100),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      if (widget.type == ToastType.info)
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: color,
+                          ),
+                        )
+                      else
+                        Icon(icon, color: color, size: 20),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          widget.message,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

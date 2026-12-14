@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-// Mattoncini del tab Profilo: titolo di sezione, gruppo di righe, riga.
-// Ricalcano lo stile di Serie/Film (titoli con barretta laterale, card
-// `surface` con raggio 14).
-
 /// Larghezza del leading delle righe, usata anche per allineare i divider.
 const double _leadingSize = 40;
 
@@ -19,20 +15,9 @@ class SettingsSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-      child: Container(
-        decoration: const BoxDecoration(
-          border: Border(left: BorderSide(color: AppColors.accent, width: 4)),
-        ),
-        padding: const EdgeInsets.only(left: 8),
-        child: Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+      child: Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
     );
   }
 }
@@ -48,7 +33,9 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
+      shape: RoundedRectangleBorder(
+          side: const BorderSide(color: AppColors.divider),
+          borderRadius: BorderRadius.circular(18)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -105,7 +92,7 @@ class SettingsTile extends StatelessWidget {
         title,
         style: const TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 15,
+          fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -173,10 +160,10 @@ class SettingsIconBox extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(size / 4),
       ),
-      child: Icon(icon, color: AppColors.textPrimary, size: size * 0.55),
+      child: Icon(icon, color: AppColors.accent, size: size * 0.72),
     );
   }
 }
@@ -214,7 +201,7 @@ class ServiceBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: active ? Colors.white : AppColors.textSecondary,
+          color: active ? AppColors.textPrimary : AppColors.textSecondary,
           fontSize: size * 0.26,
           fontWeight: FontWeight.w900,
           letterSpacing: -0.5,
@@ -306,7 +293,7 @@ class ServiceAccountTile extends StatelessWidget {
             child: const Text(
               'Disconnetti',
               style: TextStyle(
-                color: Colors.redAccent,
+                color: AppColors.failure,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -319,14 +306,12 @@ class ServiceAccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsTile(
-      leading: ServiceBadge(
-        label: name,
-        brandColor: brandColor,
-        active: isConnected,
-      ),
+      leading: SettingsIconBox(name == 'TMDB'
+          ? Icons.storage_rounded
+          : Icons.videogame_asset_outlined),
       title: name,
       subtitle: statusText,
-      statusColor: isConnected ? Colors.green : AppColors.textSecondary,
+      statusColor: isConnected ? AppColors.muted : AppColors.textSecondary,
       onTap: () => _openSheet(context),
     );
   }
@@ -347,10 +332,11 @@ class _AccountSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
-    return Container(
+    return SingleChildScrollView(
+        child: Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPad + 20),
       child: Column(
@@ -394,7 +380,7 @@ class _AccountSheet extends StatelessWidget {
                     _StatusLabel(
                       text: tile.statusText,
                       color: tile.isConnected
-                          ? Colors.green
+                          ? AppColors.success
                           : AppColors.textSecondary,
                     ),
                   ],
@@ -421,8 +407,8 @@ class _AccountSheet extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.redAccent,
-                side: BorderSide(color: Colors.redAccent.withAlpha(120)),
+                foregroundColor: AppColors.failure,
+                side: BorderSide(color: AppColors.failure.withAlpha(120)),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -435,7 +421,7 @@ class _AccountSheet extends StatelessWidget {
               onPressed: onConnectPressed,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.shadow,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -449,6 +435,6 @@ class _AccountSheet extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
   }
 }

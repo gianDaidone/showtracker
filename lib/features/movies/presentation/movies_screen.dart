@@ -1,6 +1,8 @@
+import '../../../core/widgets/library_tabs.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,6 +24,13 @@ class MoviesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final moviesAsync = ref.watch(trackedMoviesProvider);
+    final now = DateTime.now();
+    final watchlist = moviesAsync.whenData((movies) => movies
+        .where((movie) =>
+            movie.status == MediaStatus.planToWatch &&
+            (movie.releaseDate == null || !movie.releaseDate!.isAfter(now)))
+        .toList());
+    final count = watchlist.value?.length ?? 0;
     final totalCount = moviesAsync.value?.length ?? 0;
 
     return DefaultTabController(
@@ -33,22 +42,25 @@ class MoviesScreen extends ConsumerWidget {
             children: [
               // ── Header ────────────────────────────────────────────────
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: _MoviesHeader(totalCount: totalCount),
               ),
 
               // ── TabBar ────────────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
-                child: _MoviesTabBar(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: LibraryTabs(labels: [
+                  count == 0 ? 'Da Vedere' : 'Da Vedere ($count)',
+                  'In Uscita'
+                ]),
               ),
 
               // ── TabBarView ────────────────────────────────────────────
-              const Expanded(
+              Expanded(
                 child: TabBarView(
                   children: [
-                    _DaVedereTab(),
-                    _InUscitaTab(),
+                    _DaVedereTab(watchlist),
+                    const _InUscitaTab(),
                   ],
                 ),
               ),
@@ -72,19 +84,16 @@ class _MoviesHeader extends StatelessWidget {
       children: [
         Expanded(
           child: LibraryHeaderLink(
-            icon: Icons.movie_rounded,
-            title: 'I Miei Film',
+            icon: Icons.movie_outlined,
+            title: 'Film',
             tooltip: 'Vai ai miei film',
             onTap: () => context.push('/movies/list'),
-            subtitle: Text(
-              totalCount == 0
-                  ? 'Nessun film aggiunto'
-                  : '$totalCount film nel catalogo',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 15,
-              ),
-            ),
+            subtitle: Text('$totalCount',
+                semanticsLabel: '$totalCount titoli in libreria',
+                style: const TextStyle(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 18)),
           ),
         ),
         const SyncStatusAction(),
@@ -97,55 +106,11 @@ class _MoviesHeader extends StatelessWidget {
   }
 }
 
-// ── TabBar ────────────────────────────────────────────────────────────────────
-
-class _MoviesTabBar extends StatelessWidget {
-  const _MoviesTabBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.divider, width: 1),
-      ),
-      child: TabBar(
-        tabs: const [
-          Tab(text: 'Da Vedere'),
-          Tab(text: 'In Uscita'),
-        ],
-        labelColor: AppColors.textPrimary,
-        unselectedLabelColor: AppColors.textSecondary.withAlpha(120),
-        indicator: BoxDecoration(
-          color: Colors.white.withAlpha(24),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        padding: const EdgeInsets.all(4),
-      ),
-    );
-  }
-}
-
 // ── Tab "Da Vedere" ───────────────────────────────────────────────────────────
 
 class _DaVedereTab extends ConsumerStatefulWidget {
-  const _DaVedereTab();
+  const _DaVedereTab(this.watchlist);
+  final AsyncValue<List<TrackedMovy>> watchlist;
 
   @override
   ConsumerState<_DaVedereTab> createState() => _DaVedereTabState();
@@ -159,9 +124,7 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final moviesAsync = ref.watch(trackedMoviesProvider);
-
-    return moviesAsync.when(
+    return widget.watchlist.when(
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       ),
@@ -171,17 +134,11 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
           child: Text(
             'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       ),
-      data: (movies) {
-        final now = DateTime.now();
-        final toWatch = movies
-            .where((m) =>
-                m.status == MediaStatus.planToWatch &&
-                (m.releaseDate == null || !m.releaseDate!.isAfter(now)))
-            .toList();
+      data: (toWatch) {
         if (toWatch.isEmpty) return const _EmptyDaVedere();
         final indices = {
           for (final (index, item) in toWatch.indexed) ValueKey(item.id): index,
@@ -189,31 +146,13 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
         return CustomScrollView(
           slivers: [
             const SliverPadding(padding: EdgeInsets.only(top: 12)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    border: Border(
-                        left: BorderSide(color: Colors.orange, width: 4)),
-                  ),
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    'Da Vedere (${toWatch.length})',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
             SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) => _WatchlistMovieCard(
                   key: ValueKey(toWatch[index].id),
                   movie: toWatch[index],
+                  featured: index == 0,
+                  sectionStart: index == 1,
                 ),
                 childCount: toWatch.length,
                 findChildIndexCallback: (key) => indices[key],
@@ -256,7 +195,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
           child: Text(
             'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       ),
@@ -272,7 +211,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
             return LibraryMediaCard(
               title: movie.title,
               thumbnail: _Poster(path: movie.posterPath),
-              thumbnailSize: const Size(42, 63),
+              upcoming: true,
               margin: EdgeInsets.zero,
               onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
             );
@@ -287,7 +226,12 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
 
 class _WatchlistMovieCard extends ConsumerStatefulWidget {
   final TrackedMovy movie;
-  const _WatchlistMovieCard({super.key, required this.movie});
+  const _WatchlistMovieCard(
+      {super.key,
+      required this.movie,
+      this.featured = false,
+      this.sectionStart = false});
+  final bool featured, sectionStart;
 
   @override
   ConsumerState<_WatchlistMovieCard> createState() =>
@@ -324,73 +268,36 @@ class _WatchlistMovieCardState extends ConsumerState<_WatchlistMovieCard> {
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
+    final year = movie.releaseYear ?? movie.releaseDate?.year;
+    final added = DateFormat('dd/MM/yyyy').format(movie.addedAt.toLocal());
     return LibraryMediaCard(
+      kicker: widget.featured ? 'DA VEDERE' : null,
+      section: widget.sectionStart ? 'In lista' : null,
       title: movie.title,
       thumbnail: _Poster(path: movie.posterPath),
-      thumbnailSize: const Size(52, 78),
       onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
-      details: movie.releaseYear == null
-          ? null
-          : Text(
-              '${movie.releaseYear}',
-              style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-      action: _CircularMarkButton(state: _markState, onTap: _markWatched),
-    );
-  }
-}
-
-// ── Pulsante circolare ────────────────────────────────────────────────────────
-
-class _CircularMarkButton extends StatelessWidget {
-  final _MarkState state;
-  final VoidCallback onTap;
-
-  const _CircularMarkButton({required this.state, required this.onTap});
-
-  static const _green = Color(0xFF4CAF50);
-
-  Color get _bgColor => switch (state) {
-        _MarkState.idle => Colors.transparent,
-        _MarkState.marking => _green,
-        _MarkState.success => _green,
-      };
-
-  Color get _iconColor =>
-      state == _MarkState.idle ? AppColors.accent : Colors.white;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: state == _MarkState.idle ? onTap : () {},
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeInOut,
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _bgColor,
-          border: state == _MarkState.idle
-              ? Border.all(
-                  color: AppColors.accent.withAlpha(120),
-                  width: 1.5,
-                )
-              : null,
-        ),
-        child: Center(
-          child: SizedBox(
-            width: 18,
-            height: 18,
-            child: Icon(
-              Icons.check,
-              size: 18,
-              color: _iconColor,
-            ),
-          ),
-        ),
+      details: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (year != null) ...[MediaBadge('$year'), const SizedBox(height: 6)],
+          Row(children: [
+            const Icon(Icons.playlist_add_rounded,
+                size: 16, color: AppColors.textSecondary),
+            const SizedBox(width: 4),
+            Flexible(
+                child: Text(added,
+                    semanticsLabel: 'Aggiunto il $added',
+                    style: const TextStyle(
+                        color: AppColors.textSecondary, fontSize: 14))),
+          ]),
+        ],
       ),
+      action: MediaCheck(
+          featured: widget.featured,
+          label: 'Segna film come visto',
+          done: _markState != _MarkState.idle,
+          onTap: _markWatched),
     );
   }
 }
@@ -467,7 +374,7 @@ class _EmptyDaVedere extends StatelessWidget {
               label: const Text('Cerca un film'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.shadow,
               ),
             ),
           ],

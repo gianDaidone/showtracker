@@ -49,7 +49,8 @@ class _DebugScreenState extends State<DebugScreen> {
             label: 'Manda subito',
             onTap: () => NotificationService.showImmediate(
               title: 'Test ShowTracker',
-              body: 'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
+              body:
+                  'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
             ),
           ),
           const SizedBox(height: 12),
@@ -62,7 +63,8 @@ class _DebugScreenState extends State<DebugScreen> {
                   onTap: () => NotificationService.scheduleInSeconds(
                     seconds: _delaySeconds,
                     title: 'Test ShowTracker',
-                    body: 'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
+                    body:
+                        'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
                   ),
                 ),
               ),
@@ -131,7 +133,7 @@ class _DebugScreenState extends State<DebugScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
                     'Nessuna notifica programmata.',
@@ -142,10 +144,12 @@ class _DebugScreenState extends State<DebugScreen> {
               return Column(
                 children: [
                   for (final info in items)
-                    _NotifCard(info: info, onCancel: () async {
-                      await NotificationService.cancel(info.id);
-                      _refresh();
-                    }),
+                    _NotifCard(
+                        info: info,
+                        onCancel: () async {
+                          await NotificationService.cancel(info.id);
+                          _refresh();
+                        }),
                 ],
               );
             },
@@ -171,12 +175,12 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? Colors.redAccent : AppColors.accent;
+    final color = destructive ? AppColors.failure : AppColors.accent;
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -223,7 +227,9 @@ class _NotifCard extends StatelessWidget {
   const _NotifCard({required this.info, required this.onCancel});
 
   String get _timeLabel {
-    if (info.scheduledAt.year == 0) return 'Orario non disponibile (avviare l\'app prima della programmazione)';
+    if (info.scheduledAt.year == 0) {
+      return 'Orario non disponibile (avviare l\'app prima della programmazione)';
+    }
     final dt = info.scheduledAt;
     String pad(int n) => n.toString().padLeft(2, '0');
     return '${dt.day}/${pad(dt.month)}/${dt.year}  ${pad(dt.hour)}:${pad(dt.minute)}';
@@ -237,7 +243,7 @@ class _NotifCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: hasTime ? AppColors.accent.withAlpha(60) : AppColors.divider,
         ),
@@ -277,17 +283,22 @@ class _NotifCard extends StatelessWidget {
                     Icon(
                       Icons.access_time,
                       size: 12,
-                      color: hasTime ? AppColors.accent : AppColors.textSecondary,
+                      color:
+                          hasTime ? AppColors.accent : AppColors.textSecondary,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         _timeLabel,
                         style: TextStyle(
-                          color: hasTime ? AppColors.accent : AppColors.textSecondary,
+                          color: hasTime
+                              ? AppColors.accent
+                              : AppColors.textSecondary,
                           fontSize: 12,
-                          fontWeight: hasTime ? FontWeight.w600 : FontWeight.normal,
-                          fontStyle: hasTime ? FontStyle.normal : FontStyle.italic,
+                          fontWeight:
+                              hasTime ? FontWeight.w600 : FontWeight.normal,
+                          fontStyle:
+                              hasTime ? FontStyle.normal : FontStyle.italic,
                         ),
                       ),
                     ),
@@ -297,7 +308,7 @@ class _NotifCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+            icon: const Icon(Icons.close, size: 18, color: AppColors.failure),
             onPressed: onCancel,
             tooltip: 'Cancella',
             padding: EdgeInsets.zero,

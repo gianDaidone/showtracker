@@ -1,3 +1,4 @@
+import '../../../../core/widgets/library_media_card.dart';
 import '../../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,12 @@ enum _MarkState { idle, marking, success }
 
 class NextEpisodeCard extends ConsumerStatefulWidget {
   final ShowWithWatchedEpisodes showData;
-  const NextEpisodeCard({super.key, required this.showData});
+  const NextEpisodeCard(
+      {super.key,
+      required this.showData,
+      this.featured = false,
+      this.sectionStart = false});
+  final bool featured, sectionStart;
 
   @override
   ConsumerState<NextEpisodeCard> createState() => _NextEpisodeCardState();
@@ -151,7 +157,7 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
     // della stessa forma della card finale: l'utente vede subito tutte le card
     // della lista (placeholder) e capisce che il caricamento è in corso.
     if (!seasonAsync.hasValue && !seasonAsync.hasError) {
-      return const NextEpisodeSkeletonCard();
+      return NextEpisodeSkeletonCard(featured: widget.featured);
     }
 
     var loadedSeason = seasonAsync.value;
@@ -191,7 +197,7 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
           seasonNumber: nextSeason,
         ));
         if (!corrSeasonAsync.hasValue && !corrSeasonAsync.hasError) {
-          return const NextEpisodeSkeletonCard();
+          return NextEpisodeSkeletonCard(featured: widget.featured);
         }
         loadedSeason = corrSeasonAsync.value;
         loadedEpisodes = loadedSeason?.episodes;
@@ -284,7 +290,7 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
             const SizedBox(height: 8),
             const Text(
               'Dati episodio non disponibili offline.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),
           ],
         ),
@@ -328,13 +334,25 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
             ? 'https://image.tmdb.org/t/p/w185${show.posterPath}'
             : null;
 
-    const thumbnailWidth = 72.0;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: InkWell(
+    final backdrop = widget.featured ? detail?.backdropUrl : null;
+    final url = backdrop ?? imageUrl;
+    return LibraryMediaCard(
+        title: show.title,
+        kicker: widget.featured ? 'PROSSIMO EPISODIO' : null,
+        section: widget.sectionStart ? 'In visione' : null,
+        thumbnail: url == null
+            ? const _ImageFallback()
+            : MediaImage(
+                imageUrl: url,
+                source: backdrop != null
+                    ? MediaImageSource.tmdbBackdrop
+                    : nextEpisode?.stillPath != null
+                        ? MediaImageSource.tmdbStill
+                        : MediaImageSource.tmdbPoster,
+                fit: BoxFit.cover,
+                placeholder: (_, __) =>
+                    const ColoredBox(color: AppColors.divider),
+                errorWidget: (_, __, ___) => const _ImageFallback()),
         onTap: () {
           if (nextEpisode != null) {
             showEpisodeDetailSheet(
@@ -352,225 +370,97 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
             context.push('/series/detail/${show.tmdbId}');
           }
         },
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 68),
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                // Il testo determina l'altezza della card e della miniatura.
-                PositionedDirectional(
-                  start: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: thumbnailWidth,
-                  child: Align(
-                    alignment: AlignmentDirectional.topStart,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 112),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox.expand(
-                          child: imageUrl != null
-                              ? MediaImage(
-                                  source: nextEpisode?.stillPath != null
-                                      ? MediaImageSource.tmdbStill
-                                      : MediaImageSource.tmdbPoster,
-                                  imageUrl: imageUrl,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => const ColoredBox(
-                                      color: AppColors.divider),
-                                  errorWidget: (_, __, ___) =>
-                                      const _ImageFallback(),
-                                )
-                              : const _ImageFallback(),
-                        ),
-                      ),
-                    ),
+        details: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  EpisodeCodeBadge(
+                    season: nextSeason,
+                    episode: nextEp,
+                    seasonName: seasonName,
                   ),
-                ),
-                Row(
-                  children: [
-                    const SizedBox(width: thumbnailWidth + 10),
-                    // ── Informazioni episodio ────────────────────────────────
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            show.title,
+                  if (backlog > 0)
+                    Semantics(
+                      label: backlog == 1
+                          ? 'Un episodio arretrato oltre a questo'
+                          : '$backlog episodi arretrati oltre a questo',
+                      excludeSemantics: true,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withAlpha(35),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            '+$backlog ep',
                             style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 16,
+                              color: AppColors.accent,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              EpisodeCodeBadge(
-                                season: nextSeason,
-                                episode: nextEp,
-                                seasonName: seasonName,
-                              ),
-                              if (backlog > 0)
-                                Semantics(
-                                  label: backlog == 1
-                                      ? 'Un episodio arretrato oltre a questo'
-                                      : '$backlog episodi arretrati oltre a questo',
-                                  excludeSemantics: true,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.accent.withAlpha(35),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      child: Text(
-                                        '+$backlog ep',
-                                        style: const TextStyle(
-                                          color: AppColors.accent,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (animeDataMissing) ...[
-                            const SizedBox(height: 5),
-                            const Text(
-                              'Dati anime incompleti: aggiorna online per segnare episodi.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                          if (episodeTitle != null) ...[
-                            const SizedBox(height: 5),
-                            Text(
-                              episodeTitle,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                          if (seasonTotal != null && seasonTotal >= nextEp) ...[
-                            const SizedBox(height: 8),
-                            LinearProgressIndicator(
-                              value: seasonWatched / seasonTotal,
-                              minHeight: 3,
-                              color: AppColors.accent,
-                              backgroundColor:
-                                  AppColors.textSecondary.withAlpha(55),
-                              borderRadius:
-                                  const BorderRadius.all(Radius.circular(2)),
-                              trackGap: 0,
-                              stopIndicatorRadius: 0,
-                              semanticsLabel: seasonWatched == 1
-                                  ? 'Un episodio visto su $seasonTotal'
-                                  : '$seasonWatched episodi visti su $seasonTotal',
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-
-                    // ── Pulsante circolare ───────────────────────────────────
-                    _CircularMarkButton(
-                      state: _markState,
-                      onTap: animeDataMissing
-                          ? null
-                          : () => _markWatched(nextSeason, nextEp),
-                    ),
-                  ],
+                ],
+              ),
+              if (animeDataMissing) ...[
+                const SizedBox(height: 5),
+                const Text(
+                  'Dati anime incompleti: aggiorna online per segnare episodi.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Pulsante circolare ────────────────────────────────────────────────────────
-
-class _CircularMarkButton extends StatelessWidget {
-  final _MarkState state;
-  final VoidCallback? onTap;
-
-  const _CircularMarkButton({required this.state, required this.onTap});
-
-  static const _green = Color(0xFF4CAF50);
-
-  Color get _bgColor => switch (state) {
-        _MarkState.idle => Colors.transparent,
-        _MarkState.marking => _green,
-        _MarkState.success => _green,
-      };
-
-  Color get _iconColor => onTap == null
-      ? AppColors.textSecondary
-      : state == _MarkState.idle
-          ? AppColors.accent
-          : Colors.white;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: state == _MarkState.idle ? onTap : null,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox.square(
-        dimension: 48,
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeInOut,
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _bgColor,
-              border: state == _MarkState.idle
-                  ? Border.all(
-                      color: AppColors.accent.withAlpha(120),
-                      width: 1.5,
-                    )
-                  : null,
-            ),
-            child: Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: Icon(
-                  Icons.check,
-                  size: 18,
-                  color: _iconColor,
+              if (episodeTitle != null) ...[
+                const SizedBox(height: 5),
+                Text(
+                  episodeTitle,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+              ],
+              if (seasonTotal != null && seasonTotal >= nextEp) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: seasonWatched / seasonTotal,
+                  minHeight: 3,
+                  color: AppColors.accent,
+                  backgroundColor: AppColors.textSecondary.withAlpha(55),
+                  borderRadius: const BorderRadius.all(Radius.circular(2)),
+                  trackGap: 0,
+                  stopIndicatorRadius: 0,
+                  semanticsLabel: seasonWatched == 1
+                      ? 'Un episodio visto su $seasonTotal'
+                      : '$seasonWatched episodi visti su $seasonTotal',
+                ),
+              ],
+            ]),
+        action: MediaCheck(
+            featured: widget.featured && !animeDataMissing,
+            label: animeDataMissing
+                ? 'Dati anime incompleti'
+                : 'Segna episodio come visto',
+            done: _markState != _MarkState.idle,
+            onTap: animeDataMissing || _markState != _MarkState.idle
+                ? null
+                : () => _markWatched(nextSeason, nextEp)));
   }
 }
 
@@ -603,13 +493,13 @@ class _CompletedContent extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.check_circle, color: Color(0xFF4CAF50), size: 15),
+            const Icon(Icons.check_circle, color: AppColors.success, size: 15),
             const SizedBox(width: 6),
             Text(
               'Tutti i ${show.totalEpisodes} episodi visti',
               style: const TextStyle(
-                color: Color(0xFF4CAF50),
-                fontSize: 13,
+                color: AppColors.success,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -624,11 +514,11 @@ class _CompletedContent extends StatelessWidget {
             icon: const Icon(Icons.done_all, size: 16),
             label: const Text(
               'Segna come Completata',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF4CAF50),
-              side: const BorderSide(color: Color(0xFF4CAF50)),
+              foregroundColor: AppColors.success,
+              side: const BorderSide(color: AppColors.success),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -655,10 +545,10 @@ class _CardShell extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         onTap: () => context.push('/series/detail/${show.tmdbId}'),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -753,25 +643,46 @@ class _SkeletonLine extends StatelessWidget {
 // layout della card reale (immagine + info + bottone circolare) così la lista
 // appare subito completa e le card si "riempiono" sul posto.
 class NextEpisodeSkeletonCard extends StatelessWidget {
-  const NextEpisodeSkeletonCard({super.key});
+  const NextEpisodeSkeletonCard({super.key, this.featured = false});
+  final bool featured;
 
   @override
   Widget build(BuildContext context) {
+    if (featured) {
+      return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Container(
+              height: LibraryMediaCard.featuredHeight(context),
+              decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(22)),
+              alignment: Alignment.bottomLeft,
+              padding: const EdgeInsets.all(18),
+              child: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SkeletonLine(width: 110, height: 12),
+                    SizedBox(height: 8),
+                    _SkeletonLine(width: 180, height: 24),
+                    SizedBox(height: 12),
+                    _SkeletonLine(width: 135, height: 14)
+                  ])));
+    }
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: const SizedBox(
-                width: 96,
-                height: 80,
-                child: ColoredBox(color: AppColors.divider),
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox.fromSize(
+                size: LibraryMediaCard.thumbnailSize(context),
+                child: const ColoredBox(color: AppColors.divider),
               ),
             ),
             const SizedBox(width: 12),

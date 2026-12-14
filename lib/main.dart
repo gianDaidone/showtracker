@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,11 @@ import 'core/riverpod_utils.dart';
 void main() async {
   runZoned(() async {
     WidgetsFlutterBinding.ensureInitialized();
+
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(
+          const ['Geist'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    });
 
     if (kReleaseMode) {
       debugPrint = (String? message, {int? wrapWidth}) {};

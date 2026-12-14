@@ -28,10 +28,10 @@ class SearchResultTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         onTap: () => openSearchResult(context, result),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -42,7 +42,7 @@ class SearchResultTile extends StatelessWidget {
                 type: result.type,
                 width: 64,
                 height: 96,
-                borderRadius: 8,
+                borderRadius: 12,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -54,7 +54,7 @@ class SearchResultTile extends StatelessWidget {
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 17,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -64,7 +64,7 @@ class SearchResultTile extends StatelessWidget {
                       Text(
                         result.subtitle!,
                         style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13),
+                            color: AppColors.textSecondary, fontSize: 14),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -96,11 +96,7 @@ class _TypeBadge extends StatelessWidget {
         SearchResultType.game => 'Gioco',
       };
 
-  Color get _color => switch (type) {
-        SearchResultType.series => AppColors.accent,
-        SearchResultType.movie => const Color(0xFF4FC3F7),
-        SearchResultType.game => const Color(0xFF81C784),
-      };
+  static const _color = AppColors.highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -109,13 +105,13 @@ class _TypeBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: _color.withAlpha(30),
         border: Border.all(color: _color.withAlpha(120)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Text(
         _label,
-        style: TextStyle(
+        style: const TextStyle(
           color: _color,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.3,
         ),

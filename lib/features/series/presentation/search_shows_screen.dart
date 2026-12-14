@@ -120,7 +120,7 @@ class _SearchBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.divider, width: 1.5),
       ),
       child: Row(
@@ -213,7 +213,7 @@ class _Results extends ConsumerWidget {
           child: Text(
             'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.redAccent),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       ),
@@ -259,7 +259,7 @@ class _Results extends ConsumerWidget {
                 '$total '
                 '${total == 1 ? 'risultato trovato' : 'risultati trovati'}',
                 style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13),
+                    color: AppColors.textSecondary, fontSize: 14),
               ),
             ),
             Expanded(

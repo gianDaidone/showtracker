@@ -231,7 +231,9 @@ void main() {
     await tester
         .runAsync(() => app.container.read(trackedMoviesProvider.future));
     await app.flush(tester);
-    expect(find.text('0 serie · 1 film · 0 giochi'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 Serie'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 Film'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 Giochi'), findsOneWidget);
     expect(app.container.exists(githubReleaseServiceProvider), isFalse);
     expect(tester.takeException(), isNull);
   });

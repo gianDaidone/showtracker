@@ -247,7 +247,7 @@ class _EpisodeDetailSheetState extends ConsumerState<_EpisodeDetailSheet> {
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -301,7 +301,7 @@ class _EpisodeDetailSheetState extends ConsumerState<_EpisodeDetailSheet> {
                 color: AppColors.surface,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
+                    color: AppColors.shadow.withValues(alpha: 0.2),
                     blurRadius: 10,
                     offset: const Offset(0, -4),
                   ),
@@ -314,9 +314,10 @@ class _EpisodeDetailSheetState extends ConsumerState<_EpisodeDetailSheet> {
                   style: FilledButton.styleFrom(
                     backgroundColor: isWatched
                         ? AppColors.accent
-                        : Colors.white.withValues(alpha: 0.08),
-                    foregroundColor:
-                        isWatched ? Colors.white : AppColors.textPrimary,
+                        : AppColors.textPrimary.withValues(alpha: 0.08),
+                    foregroundColor: isWatched
+                        ? AppColors.textPrimary
+                        : AppColors.textPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -329,12 +330,16 @@ class _EpisodeDetailSheetState extends ConsumerState<_EpisodeDetailSheet> {
                   ),
                   icon: Icon(
                     isWatched ? Icons.check_circle : Icons.check,
-                    color: isWatched ? Colors.white : AppColors.textPrimary,
+                    color: isWatched
+                        ? AppColors.textPrimary
+                        : AppColors.textPrimary,
                   ),
                   label: Text(
                     isWatched ? 'Visto' : 'Segna come Visto',
                     style: TextStyle(
-                      color: isWatched ? Colors.white : AppColors.textPrimary,
+                      color: isWatched
+                          ? AppColors.textPrimary
+                          : AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
@@ -366,7 +371,7 @@ class _ImageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       child: SizedBox(
         height: _imgHeight,
         width: double.infinity,
@@ -412,7 +417,7 @@ class _ImageHeader extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(178),
+                    color: AppColors.shadow.withAlpha(178),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.close,
@@ -542,7 +547,7 @@ class _ContentArea extends StatelessWidget {
           episode.name,
           style: const TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 22,
+            fontSize: 24,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -681,6 +686,7 @@ class _PreviousEpisodesDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       backgroundColor: AppColors.surface,
       title: const Text(
         'Episodi precedenti',
@@ -705,7 +711,7 @@ class _PreviousEpisodesDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, true),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.accent,
-            foregroundColor: Colors.black,
+            foregroundColor: AppColors.shadow,
           ),
           child: const Text(
             'Segna tutti i precedenti',

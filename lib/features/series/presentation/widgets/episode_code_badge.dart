@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/library_media_card.dart';
 
 class EpisodeCodeBadge extends StatelessWidget {
   final int season;
@@ -31,21 +31,6 @@ class EpisodeCodeBadge extends StatelessWidget {
           'S${season.toString().padLeft(2, '0')} E${episode.toString().padLeft(2, '0')}';
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.divider.withAlpha(80),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontWeight: FontWeight.w600,
-          fontSize: 11,
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
+    return MediaBadge(label);
   }
 }

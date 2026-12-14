@@ -1,3 +1,4 @@
+import '../../../core/widgets/library_tabs.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import 'dart:convert';
 
@@ -59,12 +60,12 @@ class GamesScreen extends ConsumerWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: _GamesHeader(totalCount: totalCount),
               ),
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 20, 16, 0),
-                child: _GamesTabBar(),
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: LibraryTabs(labels: ['Backlog', 'In Uscita', 'Giocati']),
               ),
               const Expanded(
                 child: TabBarView(
@@ -182,7 +183,7 @@ class _RawgEmptyShellState extends ConsumerState<_RawgEmptyShell> {
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
-                  foregroundColor: Colors.black,
+                  foregroundColor: AppColors.shadow,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -211,19 +212,16 @@ class _GamesHeader extends StatelessWidget {
       children: [
         Expanded(
           child: LibraryHeaderLink(
-            icon: Icons.videogame_asset_rounded,
-            title: 'I Miei Giochi',
+            icon: Icons.videogame_asset_outlined,
+            title: 'Giochi',
             tooltip: 'Vai ai miei giochi',
             onTap: () => context.push('/games/list'),
-            subtitle: Text(
-              totalCount == 0
-                  ? 'Nessun gioco aggiunto'
-                  : '$totalCount ${totalCount == 1 ? 'gioco in libreria' : 'giochi in libreria'}',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 15,
-              ),
-            ),
+            subtitle: Text('$totalCount',
+                semanticsLabel: '$totalCount titoli in libreria',
+                style: const TextStyle(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 18)),
           ),
         ),
         const SyncStatusAction(),
@@ -232,52 +230,6 @@ class _GamesHeader extends StatelessWidget {
           tooltip: 'Cerca giochi',
         ),
       ],
-    );
-  }
-}
-
-// ── TabBar ────────────────────────────────────────────────────────────────────
-
-class _GamesTabBar extends StatelessWidget {
-  const _GamesTabBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 46,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.divider, width: 1),
-      ),
-      child: TabBar(
-        tabs: const [
-          Tab(text: 'Backlog'),
-          Tab(text: 'In Uscita'),
-          Tab(text: 'Giocati'),
-        ],
-        labelColor: AppColors.textPrimary,
-        unselectedLabelColor: AppColors.textSecondary.withAlpha(120),
-        indicator: BoxDecoration(
-          color: Colors.white.withAlpha(24),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
-        labelStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 14,
-          letterSpacing: 0.3,
-        ),
-        padding: const EdgeInsets.all(4),
-      ),
     );
   }
 }
@@ -323,31 +275,13 @@ class _BacklogTabState extends ConsumerState<_BacklogTab>
         return CustomScrollView(
           slivers: [
             const SliverPadding(padding: EdgeInsets.only(top: 12)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    border: Border(
-                        left: BorderSide(color: Colors.orange, width: 4)),
-                  ),
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    'Da Giocare (${backlog.length})',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
             SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) => _GameCard(
                   key: ValueKey(backlog[index].id),
                   game: backlog[index],
+                  featured: index == 0,
+                  sectionStart: index == 1,
                 ),
                 childCount: backlog.length,
                 findChildIndexCallback: (key) => indices[key],
@@ -412,7 +346,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
             return LibraryMediaCard(
               title: game.title,
               thumbnail: _Cover(url: game.coverUrl),
-              thumbnailSize: const Size(60, 48),
+              upcoming: true,
               margin: EdgeInsets.zero,
               onTap: () => context.push('/games/detail/${game.rawgId}'),
               details:
@@ -489,7 +423,8 @@ class _GiocatiTabState extends ConsumerState<_GiocatiTab>
                   final item = items[i];
                   if (item is _SectionItem) {
                     final isCompletati = item.title.startsWith('Completati');
-                    final color = isCompletati ? Colors.green : Colors.red;
+                    final color =
+                        isCompletati ? AppColors.success : AppColors.failure;
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
                           20, item.topMargin ? 16 : 12, 20, 8),
@@ -543,7 +478,12 @@ class _GameItem extends _ListItem {
 
 class _GameCard extends ConsumerStatefulWidget {
   final TrackedGame game;
-  const _GameCard({super.key, required this.game});
+  const _GameCard(
+      {super.key,
+      required this.game,
+      this.featured = false,
+      this.sectionStart = false});
+  final bool featured, sectionStart;
 
   @override
   ConsumerState<_GameCard> createState() => _GameCardState();
@@ -607,28 +547,32 @@ class _GameCardState extends ConsumerState<_GameCard> {
     final platforms = _decodePlatforms(game.platforms);
     final releaseYear = game.releaseDate?.year;
     return LibraryMediaCard(
-      title: game.title,
-      thumbnail: _Cover(url: game.coverUrl),
-      thumbnailSize: const Size(72, 58),
-      onTap: () => context.push('/games/detail/${game.rawgId}'),
-      details: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (platforms.isNotEmpty || releaseYear != null) ...[
-            _GameBadges(platforms: platforms, year: releaseYear),
-            const SizedBox(height: 6),
+        kicker: widget.featured ? 'BACKLOG' : null,
+        section: widget.sectionStart ? 'Da giocare' : null,
+        title: game.title,
+        thumbnail: _Cover(url: game.coverUrl),
+        onTap: () => context.push('/games/detail/${game.rawgId}'),
+        details: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (platforms.isNotEmpty || releaseYear != null) ...[
+              _GameBadges(platforms: platforms, year: releaseYear),
+              const SizedBox(height: 6),
+            ],
+            _RatingRow(game: game),
           ],
-          _RatingRow(game: game),
-        ],
-      ),
-      action: _ActionButton(
-        isLoading: _loading,
-        isPlayed: game.status == MediaStatus.completed,
-        isDropped: game.status == MediaStatus.dropped,
-        onTap: _onActionTap,
-      ),
-    );
+        ),
+        action: MediaCheck(
+            featured: widget.featured,
+            label: game.status == MediaStatus.completed ||
+                    game.status == MediaStatus.dropped
+                ? 'Ripristina nel backlog e cancella il voto'
+                : 'Valuta o abbandona',
+            busy: _loading,
+            done: game.status == MediaStatus.completed,
+            dropped: game.status == MediaStatus.dropped,
+            onTap: _onActionTap));
   }
 }
 
@@ -638,16 +582,23 @@ class _GameBadges extends StatelessWidget {
 
   const _GameBadges({required this.platforms, this.year});
 
+  static String _shortName(String platform) => switch (platform) {
+        'PlayStation 5' => 'PS5',
+        'PlayStation 4' => 'PS4',
+        'PlayStation 3' => 'PS3',
+        'Xbox Series S/X' || 'Xbox Series X/S' => 'Xbox X|S',
+        'Nintendo Switch' => 'Switch',
+        'Nintendo Switch 2' => 'Switch 2',
+        _ => platform,
+      };
+
   @override
   Widget build(BuildContext context) => Wrap(
         spacing: 5,
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (year != null)
-            Text('$year',
-                style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 12)),
+          if (year != null) MediaBadge('$year'),
           for (final platform in platforms.take(2))
             DecoratedBox(
               decoration: BoxDecoration(
@@ -657,7 +608,8 @@ class _GameBadges extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
-                  platform,
+                  _shortName(platform),
+                  semanticsLabel: platform,
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 11),
                 ),
@@ -689,8 +641,7 @@ class _RatingRow extends StatelessWidget {
         if (showPersonalRating)
           _metric(Icons.star, '${personalRating.toStringAsFixed(1)}/10',
               AppColors.accent),
-        if (isDropped)
-          _metric(Icons.flag, 'Abbandonato', const Color(0xFFF44336)),
+        if (isDropped) _metric(Icons.flag, 'Abbandonato', AppColors.failure),
         if (showAverage)
           _metric(Icons.star_border, '${average.toStringAsFixed(1)}/10',
               AppColors.textSecondary),
@@ -699,7 +650,7 @@ class _RatingRow extends StatelessWidget {
             playtime != null &&
             playtime > 0)
           _metric(
-              Icons.timer_outlined, '~${playtime}h', AppColors.textSecondary),
+              Icons.timer_outlined, '~$playtime h', AppColors.textSecondary),
       ],
     );
   }
@@ -707,14 +658,14 @@ class _RatingRow extends StatelessWidget {
   Widget _metric(IconData icon, String label, Color color) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 13),
+          Icon(icon, color: color, size: 16),
           const SizedBox(width: 3),
           Flexible(
             child: Text(
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight:
                     color == AppColors.textSecondary ? null : FontWeight.w600,
               ),
@@ -722,66 +673,6 @@ class _RatingRow extends StatelessWidget {
           ),
         ],
       );
-}
-
-// ── Action button ─────────────────────────────────────────────────────────────
-
-class _ActionButton extends StatelessWidget {
-  final bool isLoading;
-  final bool isPlayed;
-  final bool isDropped;
-  final VoidCallback onTap;
-  const _ActionButton({
-    required this.isLoading,
-    required this.isPlayed,
-    required this.isDropped,
-    required this.onTap,
-  });
-
-  Color get _bgColor {
-    if (isLoading) return Colors.transparent;
-    if (isPlayed) return AppColors.accent;
-    if (isDropped) return const Color(0xFFF44336);
-    return Colors.transparent;
-  }
-
-  Widget get _icon {
-    if (isLoading) {
-      return const SizedBox(
-        width: 16,
-        height: 16,
-        child: CircularProgressIndicator(
-            strokeWidth: 2, color: AppColors.textSecondary),
-      );
-    }
-    if (isPlayed) {
-      return const Icon(Icons.check, color: Colors.white, size: 18);
-    }
-    if (isDropped) {
-      return const Icon(Icons.flag, color: Colors.white, size: 18);
-    }
-    return const Icon(Icons.check, color: AppColors.accent, size: 18);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: isLoading ? null : onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _bgColor,
-          border: (!isPlayed && !isDropped && !isLoading)
-              ? Border.all(color: AppColors.accent.withAlpha(120), width: 1.5)
-              : null,
-        ),
-        child: Center(child: _icon),
-      ),
-    );
-  }
 }
 
 // ── Cover ─────────────────────────────────────────────────────────────────────
@@ -849,10 +740,11 @@ class _RatingSheetState extends State<_RatingSheet> {
     final bottomPad = MediaQuery.of(context).viewInsets.bottom +
         MediaQuery.of(context).padding.bottom;
 
-    return Container(
+    return SingleChildScrollView(
+        child: Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E2D),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottomPad + 20),
       child: Column(
@@ -904,8 +796,9 @@ class _RatingSheetState extends State<_RatingSheet> {
                 }),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 52,
-                  height: 52,
+                  constraints:
+                      const BoxConstraints(minWidth: 52, minHeight: 52),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: selected ? AppColors.accent : AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -914,11 +807,14 @@ class _RatingSheetState extends State<_RatingSheet> {
                     ),
                   ),
                   child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
                     child: Text(
                       '$n',
                       style: TextStyle(
-                        color:
-                            selected ? Colors.black : AppColors.textSecondary,
+                        color: selected
+                            ? AppColors.shadow
+                            : AppColors.textSecondary,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),
@@ -955,34 +851,14 @@ class _RatingSheetState extends State<_RatingSheet> {
 
           const SizedBox(height: 16),
 
-          // Fold button
-          GestureDetector(
-            onTap: widget.onFold,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border:
-                    Border.all(color: const Color(0xFFF44336).withAlpha(100)),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.flag_outlined, color: Color(0xFFF44336), size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'Fold — ho abbandonato questo gioco',
-                    style: TextStyle(
-                      color: Color(0xFFF44336),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          OutlinedButton.icon(
+            onPressed: widget.onFold,
+            icon: const Icon(Icons.flag_outlined),
+            label: const Text('Ho abbandonato il gioco'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.failure,
+                minimumSize: const Size(double.infinity, 48),
+                side: BorderSide(color: AppColors.failure.withAlpha(100))),
           ),
 
           const SizedBox(height: 12),
@@ -1012,7 +888,7 @@ class _RatingSheetState extends State<_RatingSheet> {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.accent,
                     disabledBackgroundColor: AppColors.accent.withAlpha(80),
-                    foregroundColor: Colors.black,
+                    foregroundColor: AppColors.shadow,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -1027,7 +903,7 @@ class _RatingSheetState extends State<_RatingSheet> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -1054,7 +930,7 @@ class _HalfToggle extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: active ? Colors.black : AppColors.textSecondary,
+            color: active ? AppColors.shadow : AppColors.textSecondary,
             fontWeight: FontWeight.bold,
             fontSize: 15,
           ),
@@ -1101,7 +977,7 @@ class _EmptyBacklog extends StatelessWidget {
               label: const Text('Cerca Giochi'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent,
-                foregroundColor: Colors.black,
+                foregroundColor: AppColors.shadow,
               ),
             ),
           ],
@@ -1192,7 +1068,7 @@ class _ErrorView extends StatelessWidget {
           child: Text(
             'Errore:\n$message',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.redAccent),
+            style: const TextStyle(color: AppColors.failure),
           ),
         ),
       );

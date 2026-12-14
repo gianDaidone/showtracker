@@ -85,11 +85,27 @@ ShowTrackerApp → MaterialApp.router → GoRouter
 - Material 3; `AppColors.background` #161622, surface #1E1E2E, accent #E68A00.
 - Nuovi testi utente italiani; mantenere etichette per dominio e mesi italiani.
   Label metadati anime come `Winter 2026` sono un comportamento esistente del modello.
-- Negli header Serie, Film e Giochi, icona, titolo, conteggio e freccia
-  aprono la libreria come un unico bersaglio di tocco. Il pulsante di
-  ricerca in accento apre la ricerca con il filtro del dominio.
-- L'header Profilo riusa tessera, separatore e tipografia delle librerie
-  per il titolo e il riepilogo. L'azione di sincronizzazione è separata.
+- Geist è incluso localmente in `assets/fonts/` insieme alla licenza OFL,
+  registrata in `main.dart`. I colori semantici risiedono in `AppColors`.
+- `LibraryHeaderLink` raggruppa simbolo, titolo breve, totale e freccia.
+  `SeriesSymbol` disegna l'antenna sopra il display centrato sul titolo.
+  Il pulsante di ricerca circolare apre il filtro del dominio.
+- `LibraryTabs` sceglie fra segmenti della stessa larghezza e scorrimento
+  orizzontale secondo il testo misurato. `LibraryFilter` gestisce i filtri di
+  librerie, stati e scoperta. La barra della shell lascia spazio alla tastiera.
+- `LibraryMediaCard` usa immagini di altezza indipendente dai metadati.
+  La panoramica occupa il 58% della larghezza dello schermo in altezza
+  (216–290 dp). Le righe usano 108×92 dp, le uscite 88×60 dp. Sotto 360 dp
+  le larghezze diventano 76 e 64 dp. Titoli e dettagli possono andare a capo.
+  Nelle liste il titolo e la miniatura partono dalla stessa quota. Il centro
+  della spunta resta allineato al centro dell’immagine anche sulle righe alte.
+  In Uscita riusa la riga comune anche per gli episodi con orario preciso.
+  Le sigle delle console mantengono il nome completo per la lettura vocale.
+  `MediaCheck`
+  riceve stato e callback dal dominio. L'azione di riga resta distinta dal tap
+  sulla scheda. Conservare il delegate e la chiave passando fra le varianti.
+- Profilo presenta il riepilogo dei domini su uno sfondo locale disegnato
+  da `_Ridges`, oppure il messaggio di libreria vuota. Sync è indipendente.
 - `ReleaseTimeline` costruisce le righe lazy per giorno. Ogni dominio
   seleziona i propri elementi e fornisce le chiavi stabili e la card.
 - Componenti riutilizzabili: `lib/core/widgets/` e

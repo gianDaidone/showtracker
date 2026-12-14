@@ -54,7 +54,7 @@ class SyncProgressHost extends ConsumerWidget {
                     color: AppColors.surface,
                     elevation: 12,
                     shadowColor: AppColors.background,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(22),
                     clipBehavior: Clip.antiAlias,
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(18, 8, 10, 16),
