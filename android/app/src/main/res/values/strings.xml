@@ -15,4 +15,5 @@
     <string name="widget_preview_second_date">14 nov</string>
     <string name="widget_preview_first_countdown">Domani</string>
     <string name="widget_preview_second_countdown">Tra 3 giorni</string>
+    <string name="open_series_home">Apri le serie</string>
 </resources>

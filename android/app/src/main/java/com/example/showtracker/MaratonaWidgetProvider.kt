@@ -6,10 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
-import es.antonborri.home_widget.HomeWidgetProvider
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent
 
-class MaratonaWidgetProvider : HomeWidgetProvider() {
+class MaratonaWidgetProvider : ResizableWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
@@ -18,49 +16,47 @@ class MaratonaWidgetProvider : HomeWidgetProvider() {
         widgetData: android.content.SharedPreferences
     ) {
         for (appWidgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.widget_maratona).apply {
-                
-                val title = widgetData.getString("marathon_title", "Tutto in pari!")
-                val episodeInfo = widgetData.getString("marathon_episode_title", "Ottimo lavoro.")
-                val showId = widgetData.getString("marathon_show_id", "")
+            val (width, height) = dimensions(context, appWidgetManager, appWidgetId)
+            appWidgetManager.updateAppWidget(appWidgetId, render(context, widgetData, width, height))
+        }
+    }
 
-                setTextViewText(R.id.tv_marathon_title, title)
-                setTextViewText(R.id.tv_marathon_episode, episodeInfo)
+    internal fun render(
+        context: Context,
+        widgetData: android.content.SharedPreferences,
+        width: Int,
+        height: Int
+    ): RemoteViews {
+        val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
+        return RemoteViews(context.packageName, R.layout.widget_maratona).apply {
 
-                val imagePath = widgetData.getString("marathon_image", "")
-                if (imagePath?.isNotEmpty() == true) {
-                    val bitmap = android.graphics.BitmapFactory.decodeFile(imagePath)
-                    if (bitmap != null) {
-                        setImageViewBitmap(R.id.img_poster_marathon, bitmap)
-                        setViewVisibility(R.id.img_poster_marathon, android.view.View.VISIBLE)
-                        setViewVisibility(R.id.img_gradient_overlay, android.view.View.VISIBLE)
-                    } else {
-                        setViewVisibility(R.id.img_poster_marathon, android.view.View.GONE)
-                        setViewVisibility(R.id.img_gradient_overlay, android.view.View.GONE)
-                    }
-                } else {
-                    setViewVisibility(R.id.img_poster_marathon, android.view.View.GONE)
-                    setViewVisibility(R.id.img_gradient_overlay, android.view.View.GONE)
+            val title = widgetData.getString("marathon_title", "Tutto in pari!")
+            val episodeInfo = widgetData.getString("marathon_episode_title", "Ottimo lavoro.")
+            val showId = widgetData.getString("marathon_show_id", "")
+
+            setTextViewText(R.id.tv_marathon_title, title)
+            setTextViewText(R.id.tv_marathon_episode, episodeInfo)
+
+            val compact = width < 116 || height < 62 * scale
+            visible(R.id.watch_compact, compact)
+            visible(R.id.watch_content, !compact)
+            visible(R.id.watch_heading, !compact && height >= 118 * scale && width >= 122 * scale)
+            val image = if (compact || showId.isNullOrBlank()) null else widgetData.getString("marathon_image", "")
+            visible(R.id.img_gradient_overlay, loadPoster(R.id.img_poster_marathon, image))
+
+            fun destination(path: String, request: Int): PendingIntent {
+                val intent = Intent(context, MainActivity::class.java).apply {
+                    data = Uri.parse("showtracker:///$path")
                 }
-
-                // Interazione: Apri l'app sul contenitore (Pagina di dettaglio)
-                if (showId?.isNotEmpty() == true) {
-                    val appIntent = Intent(context, MainActivity::class.java).apply {
-                        data = Uri.parse("showtracker:///series/detail/$showId")
-                    }
-                    val pendingAppIntent = PendingIntent.getActivity(context, 0, appIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    setOnClickPendingIntent(R.id.maratona_container, pendingAppIntent)
-                }
-
-                // Interazione Freccia: Apri la homepage delle serie
-                val homeIntent = Intent(context, MainActivity::class.java).apply {
-                    data = Uri.parse("showtracker:///series")
-                }
-                val pendingHomeIntent = PendingIntent.getActivity(context, 100, homeIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                setOnClickPendingIntent(R.id.btn_open_show, pendingHomeIntent)
+                return PendingIntent.getActivity(context, request, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
-
-            appWidgetManager.updateAppWidget(appWidgetId, views)
+            val home = destination("series", 100)
+            val detail = if (compact || showId.isNullOrBlank()) home
+                else destination("series/detail/$showId", 0)
+            setOnClickPendingIntent(R.id.maratona_container, detail)
+            setOnClickPendingIntent(R.id.btn_open_show, home)
+            setOnClickPendingIntent(R.id.watch_compact, home)
         }
     }
 }

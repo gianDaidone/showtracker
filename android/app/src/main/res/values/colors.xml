@@ -2,13 +2,13 @@
 <resources>
     <color name="app_background">#161622</color>
     <color name="iconBackground">#161622</color>
-    <color name="widget_background">#12131C</color>
-    <color name="widget_accent">#FF9F0A</color>
+    <color name="widget_background">#161622</color>
+    <color name="widget_accent">#FFA623</color>
     <color name="widget_text_primary">#FFFFFF</color>
-    <color name="widget_text_secondary">#8E8E93</color>
-    <color name="widget_badge_bg">#E58A00</color>
+    <color name="widget_text_secondary">#C1C1D2</color>
+    <color name="widget_badge_bg">#D9101019</color>
     <color name="black_overlay_start">#00000000</color>
-    <color name="black_overlay_end">#D912131C</color>
+    <color name="black_overlay_end">#F5101019</color>
 
     <!-- Widget "Prossimamente": segue il tema di sistema (chiaro qui, scuro in
          values-night, colori dinamici Material You in values-v31 / values-night-v31) -->

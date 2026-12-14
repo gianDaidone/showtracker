@@ -84,12 +84,12 @@ try {
         $clip = RoundPath 0 0 480 480 32
         $g.SetClip($clip); $clip.Dispose()
         $g.DrawImage($scene, 0, 0, 480, 480)
-        Rounded $g '#E68A00' 28 26 166 40 12
+        Rounded $g '#161622' 28 26 166 40 20
         Text $g 'Da Vedere' 24 '#FFFFFF' 39 29 $true
         Text $g 'Serie di esempio' 29 '#FFFFFF' 28 369 $true
-        Text $g 'S01 E03' 23 '#BFC4D0' 28 414
+        Text $g 'S01 E03' 26 '#FFA623' 28 414
         Rounded $g '#E68A00' 383 383 68 68 34
-        $pen = [System.Drawing.Pen]::new((Color '#FFFFFF'), 4)
+        $pen = [System.Drawing.Pen]::new((Color '#161622'), 4)
         $g.DrawLine($pen, 405, 417, 431, 417)
         $g.DrawLine($pen, 420, 406, 431, 417)
         $g.DrawLine($pen, 420, 428, 431, 417)
@@ -102,24 +102,23 @@ try {
     try {
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        Rounded $g '#1E1E2E' 0 0 840 420 32
+        Rounded $g '#161622' 0 0 840 420 44
         Text $g 'In Uscita' 26 '#FFFFFF' 28 19 $true
         for ($i = 0; $i -lt 2; $i++) {
-            $x = 28 + $i * 402
-            $clip = RoundPath $x 68 382 214 16
+            $y = 81 + $i * 166
+            $clip = RoundPath 28 $y 211 135 20
             $g.SetClip($clip); $clip.Dispose()
             $art = $scene
             if ($i -eq 1) { $art = $alternate }
-            $g.DrawImage($art, [System.Drawing.Rectangle]::new($x, 68, 382, 214),
+            $g.DrawImage($art, [System.Drawing.Rectangle]::new(28, $y, 211, 135),
                 [System.Drawing.Rectangle]::new(0, 0, 720, 500), [System.Drawing.GraphicsUnit]::Pixel)
             $g.ResetClip()
-            Rounded $g '#E68A00' ($x + 12) 238 82 30 8
             $date = '12 nov'; $title = 'Serie di esempio'; $episode = 'S01 E04'; $countdown = 'Domani'
             if ($i -eq 1) { $date = '14 nov'; $title = 'Una nuova avventura'; $episode = 'S02 E01'; $countdown = 'Tra 3 giorni' }
-            Text $g $date 18 '#FFFFFF' ($x + 21) 240 $true
-            Text $g $title 25 '#FFFFFF' $x 294 $true
-            Text $g $episode 21 '#A3A3B8' $x 335
-            Text $g $countdown 21 '#A3A3B8' $x 368
+            Text $g $title 30 '#FFFFFF' 265 ($y + 22) $true
+            Text $g $episode 25 '#C1C1D2' 265 ($y + 70)
+            Text $g $countdown 24 '#FFA623' 658 ($y + 22) $true
+            Text $g $date 23 '#C1C1D2' 658 ($y + 70)
         }
         SavePng $upcoming 'widget_prossimamente_preview'
     } finally { $g.Dispose(); $upcoming.Dispose() }

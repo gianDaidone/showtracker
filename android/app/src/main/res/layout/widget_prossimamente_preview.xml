@@ -1,136 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Layout statico per Android 12+: indipendente dai dati e dai download. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_upcoming_bg"
-    android:padding="12dp">
-
+    android:background="@drawable/widget_rounded_bg"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="6dp">
     <TextView
+        android:id="@+id/upcoming_heading"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
         android:text="@string/widget_upcoming_name"
-        android:textColor="@color/upcoming_widget_text_primary"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
+        android:textStyle="bold"
+        android:textColor="@color/widget_text_primary"
+        android:textSize="16sp" />
     <LinearLayout
+        android:id="@+id/card_1"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="horizontal"
-        android:baselineAligned="false">
-
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/img_poster_1"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/widget_upcoming_poster_bg"
+            android:clipToOutline="true"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" android:src="@drawable/widget_preview_scene" />
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginEnd="6dp"
             android:orientation="vertical">
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/widget_preview_scene"
-                    android:scaleType="centerCrop"
-                    android:background="@drawable/widget_upcoming_poster_bg"
-                    android:clipToOutline="true"
-                    android:importantForAccessibility="no" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|start"
-                    android:layout_margin="6dp"
-                    android:background="@drawable/badge_rounded"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:text="@string/widget_preview_first_date"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tv_title_1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/widget_preview_first_title"
-                android:textColor="@color/upcoming_widget_text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_text_primary" android:text="@string/widget_preview_first_title" />
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tv_se_1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_preview_upcoming_first_episode"
-                android:textColor="@color/upcoming_widget_text_secondary"
-                android:textSize="11sp" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/widget_preview_first_countdown"
-                android:textColor="@color/upcoming_widget_text_secondary"
-                android:textSize="11sp" />
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:textStyle="normal"
+                android:textColor="@color/widget_text_secondary" android:text="@string/widget_preview_upcoming_first_episode" />
         </LinearLayout>
-
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:gravity="end"
             android:orientation="vertical">
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1">
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/widget_preview_scene_alt"
-                    android:scaleType="centerCrop"
-                    android:background="@drawable/widget_upcoming_poster_bg"
-                    android:clipToOutline="true"
-                    android:importantForAccessibility="no" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|start"
-                    android:layout_margin="6dp"
-                    android:background="@drawable/badge_rounded"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:text="@string/widget_preview_second_date"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tv_countdown_1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/widget_preview_second_title"
-                android:textColor="@color/upcoming_widget_text_primary"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textSize="13sp"
                 android:textStyle="bold"
+                android:textColor="@color/widget_accent" android:text="@string/widget_preview_first_countdown" />
+            <TextView
+                android:id="@+id/tv_date_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:textStyle="normal"
+                android:textColor="@color/widget_text_secondary" android:text="@string/widget_preview_first_date" />
+        </LinearLayout>
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/row_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FF2C2C3E"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:id="@+id/card_2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/img_poster_2"
+            android:layout_width="60dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/widget_upcoming_poster_bg"
+            android:clipToOutline="true"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" android:src="@drawable/widget_preview_scene_alt" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tv_title_2"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_preview_upcoming_second_episode"
-                android:textColor="@color/upcoming_widget_text_secondary"
-                android:textSize="11sp" />
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_text_primary" android:text="@string/widget_preview_second_title" />
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tv_se_2"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/widget_preview_second_countdown"
-                android:textColor="@color/upcoming_widget_text_secondary"
-                android:textSize="11sp" />
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:textStyle="normal"
+                android:textColor="@color/widget_text_secondary" android:text="@string/widget_preview_upcoming_second_episode" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:gravity="end"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tv_countdown_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_accent" android:text="@string/widget_preview_second_countdown" />
+            <TextView
+                android:id="@+id/tv_date_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:textStyle="normal"
+                android:textColor="@color/widget_text_secondary" android:text="@string/widget_preview_second_date" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

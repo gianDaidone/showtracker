@@ -51,6 +51,16 @@ Fonti:
   documenti; nessun pruning globale. Gestire anche immagini assenti.
 - Non disporre il container di produzione; il provider DB ne chiuderebbe il singleton.
 
+### Layout adattivi
+
+`WidgetLayout.kt` legge le dimensioni per istanza, gestisce il ridimensionamento
+e azzera le bitmap mancanti. I due receiver conservano nomi e chiavi.
+Da Vedere (2×2) usa immagine sfumata e testo sovrapposto. Con ID valido il
+contenitore apre il dettaglio. La freccia, la variante minima e lo stato
+vuoto aprono Serie. In Uscita (4×2) mostra al massimo due righe, nasconde
+quelle vuote e riduce i dati secondari quando manca spazio. Il tap apre
+`/series?tab=1`. I layout del selettore e i PNG sono separati dai dati reali.
+
 ### Interazione effettiva
 
 - Kotlin attuale collega i controlli all'apertura dell'app.
