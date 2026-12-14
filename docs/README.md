@@ -5,6 +5,9 @@ il codice resta la fonte di verità. I percorsi citati sono relativi alla root.
 
 ## Quale documento leggere
 
+Per il restyling consulta il [piano di migrazione UI e widget Android](12-migrazione-ui.md).
+Le guide 02, 05 e 11 descrivono i contratti implementati.
+
 | Task | Documento principale | Sorgenti e test di ingresso |
 | --- | --- | --- |
 | Orientarsi, aggiungere una feature, modificare l'avvio | [01 — Architettura](01-architecture.md) | `lib/main.dart`, `lib/core/services/startup_coordinator.dart`, `test/core/startup_coordinator_test.dart` |
