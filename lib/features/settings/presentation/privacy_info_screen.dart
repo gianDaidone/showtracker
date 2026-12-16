@@ -20,7 +20,7 @@ class PrivacyInfoScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         title: const Text('Privacy e fonti dati',
             style: TextStyle(fontWeight: FontWeight.w600)),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

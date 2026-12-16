@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'app_dialogs.dart';
 
 /// Un solo salvataggio in volo; la chiave non compare in errori o suggerimenti.
 class SecretKeyDialog extends StatefulWidget {
@@ -71,18 +72,19 @@ class _SecretKeyDialogState extends State<SecretKeyDialog> {
             if (widget.help != null) widget.help!,
           ])),
           actions: [
-            TextButton(
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-                child: const Text('Annulla')),
-            FilledButton(
+            DialogSecondaryAction(
+                label: 'Annulla',
+                onPressed: _saving ? null : () => Navigator.of(context).pop()),
+            DialogPrimaryAction(
+                label: 'Salva',
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: AppColors.accent))
-                    : const Text('Salva')),
+                            strokeWidth: 2, color: AppColors.textSecondary))
+                    : null),
           ],
         ),
       );

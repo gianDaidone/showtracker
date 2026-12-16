@@ -7,6 +7,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/app_toast.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../data/models/tmdb_episode.dart';
 import '../../providers/series_providers.dart';
 
@@ -64,6 +65,8 @@ void showEpisodeDetailSheet(
 }) {
   showModalBottomSheet(
     context: context,
+    // Sopra la barra di navigazione flottante della shell.
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _EpisodeDetailSheet(
@@ -245,10 +248,7 @@ class _EpisodeDetailSheetState extends ConsumerState<_EpisodeDetailSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.87,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: sheetDecoration,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -371,7 +371,8 @@ class _ImageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius:
+          const BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),
       child: SizedBox(
         height: _imgHeight,
         width: double.infinity,
@@ -687,36 +688,18 @@ class _PreviousEpisodesDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      backgroundColor: AppColors.surface,
-      title: const Text(
-        'Episodi precedenti',
-        style: TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      title: const Text('Episodi precedenti'),
       content: const Text(
         'Ci sono episodi precedenti non ancora segnati come visti. Vuoi segnare anche loro?',
-        style: TextStyle(color: AppColors.textSecondary, height: 1.5),
       ),
       actions: [
-        TextButton(
+        DialogSecondaryAction(
+          label: 'Solo questo',
           onPressed: () => Navigator.pop(context, false),
-          child: const Text(
-            'Solo questo',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
         ),
-        FilledButton(
+        DialogPrimaryAction(
+          label: 'Segna tutti i precedenti',
           onPressed: () => Navigator.pop(context, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            foregroundColor: AppColors.shadow,
-          ),
-          child: const Text(
-            'Segna tutti i precedenti',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 
 /// Larghezza del leading delle righe, usata anche per allineare i divider.
 const double _leadingSize = 40;
@@ -243,6 +244,8 @@ class ServiceAccountTile extends StatelessWidget {
   void _openSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      // Sopra la barra di navigazione flottante della shell.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _AccountSheet(
@@ -261,46 +264,15 @@ class ServiceAccountTile extends StatelessWidget {
     );
   }
 
-  void _confirmDisconnect(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text(
-          'Disconnettere l\'account?',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          disconnectWarning,
-          style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'Annulla',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              onDisconnect();
-            },
-            child: const Text(
-              'Disconnetti',
-              style: TextStyle(
-                color: AppColors.failure,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _confirmDisconnect(BuildContext context) async {
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Disconnettere l\'account?',
+      message: disconnectWarning,
+      confirmLabel: 'Disconnetti',
+      destructive: true,
     );
+    if (confirmed) onDisconnect();
   }
 
   @override
@@ -334,26 +306,14 @@ class _AccountSheet extends StatelessWidget {
 
     return SingleChildScrollView(
         child: Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: sheetDecoration,
       padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPad + 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Handle
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.divider,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          const SheetHandle(),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -410,9 +370,6 @@ class _AccountSheet extends StatelessWidget {
                 foregroundColor: AppColors.failure,
                 side: BorderSide(color: AppColors.failure.withAlpha(120)),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
             ),
           ] else if (onConnectPressed != null) ...[
@@ -420,12 +377,7 @@ class _AccountSheet extends StatelessWidget {
             FilledButton(
               onPressed: onConnectPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.shadow,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
               child: Text(
                 tile.connectLabel ?? 'Collega',

@@ -21,10 +21,23 @@ abstract class AppColors {
   static const divider = Color(0xFF2C2C3E);
 }
 
+/// Raggi condivisi: immagini, righe, pannelli, elementi in evidenza e fogli.
+abstract class AppRadii {
+  static const image = 12.0;
+  static const row = 14.0;
+  static const panel = 18.0;
+  static const featured = 22.0;
+  static const sheet = 28.0;
+  static const chip = 8.0;
+}
+
 class AppTheme {
   static ThemeData dark() {
     const panel = RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)));
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.panel)));
+    const control = RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.row)));
+    const buttonText = TextStyle(fontWeight: FontWeight.w700, fontSize: 15);
     const input = OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
         borderSide: BorderSide(color: AppColors.divider));
@@ -48,12 +61,53 @@ class AppTheme {
           color: AppColors.surface, elevation: 0, shape: panel),
       dialogTheme: const DialogThemeData(
           backgroundColor: AppColors.surface,
-          shape: panel,
-          surfaceTintColor: Colors.transparent),
+          shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.all(Radius.circular(AppRadii.featured))),
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: TextStyle(
+              fontFamily: 'Geist',
+              color: AppColors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.4),
+          contentTextStyle: TextStyle(
+              fontFamily: 'Geist',
+              color: AppColors.textSecondary,
+              fontSize: 15,
+              height: 1.4)),
       bottomSheetTheme: const BottomSheetThemeData(
           backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)))),
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)))),
+      textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+              foregroundColor: AppColors.accent,
+              minimumSize: const Size(48, 44),
+              shape: control,
+              textStyle: buttonText)),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              minimumSize: const Size(48, 48),
+              side: const BorderSide(color: AppColors.divider),
+              shape: control,
+              textStyle: buttonText)),
+      listTileTheme: const ListTileThemeData(
+          iconColor: AppColors.accent,
+          textColor: AppColors.textPrimary,
+          shape: control),
+      switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith((s) =>
+              s.contains(WidgetState.selected)
+                  ? AppColors.ink
+                  : AppColors.muted),
+          trackColor: WidgetStateProperty.resolveWith((s) =>
+              s.contains(WidgetState.selected)
+                  ? AppColors.accent
+                  : AppColors.divider)),
       snackBarTheme: const SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
           shape: panel,
@@ -72,9 +126,12 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.ink,
+              disabledBackgroundColor: AppColors.divider,
+              disabledForegroundColor: AppColors.textSecondary,
+              minimumSize: const Size(48, 50),
+              shape: control,
               textStyle:
                   const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -89,6 +146,12 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
+        onPrimary: AppColors.ink,
+        secondary: AppColors.highlight,
+        onSecondary: AppColors.ink,
+        error: AppColors.failure,
+        onError: AppColors.ink,
+        outline: AppColors.divider,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
       ),

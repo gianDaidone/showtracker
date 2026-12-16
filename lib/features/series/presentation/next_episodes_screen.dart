@@ -395,10 +395,7 @@ class _EmptyWatching extends StatelessWidget {
                 onPressed: () => context.go('/search?filter=series'),
                 icon: const Icon(Icons.search),
                 label: const Text('Cerca una serie'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.shadow,
-                ),
+                style: FilledButton.styleFrom(),
               )
             else
               OutlinedButton.icon(

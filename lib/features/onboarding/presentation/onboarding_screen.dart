@@ -254,8 +254,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            foregroundColor: AppColors.shadow,
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),

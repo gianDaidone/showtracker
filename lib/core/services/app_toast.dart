@@ -104,7 +104,7 @@ class _ToastBannerState extends State<_ToastBanner>
         icon = Icons.error_outline;
         break;
       case ToastType.success:
-        color = AppColors.accent;
+        color = AppColors.success;
         icon = Icons.check_circle_outline;
         break;
       case ToastType.info:
@@ -132,7 +132,7 @@ class _ToastBannerState extends State<_ToastBanner>
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadii.panel),
                     border: Border(
                       left: BorderSide(color: color, width: 4),
                     ),

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_search_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -109,44 +110,12 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.divider, width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              autofocus: true,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              style:
-                  const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-              decoration: const InputDecoration(
-                hintText: 'Cerca un gioco...',
-                hintStyle:
-                    TextStyle(color: AppColors.textSecondary, fontSize: 15),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty) ...[
-            GestureDetector(
-              onTap: onClear,
-              child: const Icon(Icons.cancel,
-                  color: AppColors.textSecondary, size: 20),
-            ),
-            const SizedBox(width: 8),
-          ],
-          const Icon(Icons.search, color: AppColors.accent, size: 24),
-        ],
-      ),
+    return AppSearchField(
+      controller: controller,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      onClear: onClear,
+      hint: 'Cerca un gioco...',
     );
   }
 }
@@ -264,8 +233,6 @@ class _GameTileState extends ConsumerState<_GameTile> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${widget.game.name} aggiunto al backlog'),
-            backgroundColor: AppColors.accent,
-            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -282,85 +249,90 @@ class _GameTileState extends ConsumerState<_GameTile> {
     final isTracked = widget.isTracked;
     final platformLabel = game.platforms.take(2).join(' · ');
 
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      onTap: () => context.push('/games/detail/${game.id}'),
-      leading: _Thumbnail(url: game.coverUrl),
-      title: Text(
-        game.name,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 3),
-          Row(
+    return Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.panel)),
+          onTap: () => context.push('/games/detail/${game.id}'),
+          leading: _Thumbnail(url: game.coverUrl),
+          title: Text(
+            game.name,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (game.year != null) ...[
-                Text(
-                  '${game.year}',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12),
-                ),
-                if (platformLabel.isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  const Text('·',
-                      style: TextStyle(color: AppColors.textSecondary)),
-                  const SizedBox(width: 6),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  if (game.year != null) ...[
+                    Text(
+                      '${game.year}',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 12),
+                    ),
+                    if (platformLabel.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      const Text('·',
+                          style: TextStyle(color: AppColors.textSecondary)),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                  if (platformLabel.isNotEmpty)
+                    Expanded(
+                      child: Text(
+                        platformLabel,
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 ],
-              ],
-              if (platformLabel.isNotEmpty)
-                Expanded(
-                  child: Text(
-                    platformLabel,
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              ),
+              if (game.voteAverage > 0) ...[
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    const Icon(Icons.star, color: AppColors.accent, size: 12),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${game.voteAverage.toStringAsFixed(1)}/10',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 12),
+                    ),
+                    if (game.playtime != null && game.playtime! > 0) ...[
+                      const SizedBox(width: 10),
+                      const Icon(Icons.timer_outlined,
+                          color: AppColors.textSecondary, size: 12),
+                      const SizedBox(width: 3),
+                      Text(
+                        '~${game.playtime}h',
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ],
                 ),
+              ],
             ],
           ),
-          if (game.voteAverage > 0) ...[
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                const Icon(Icons.star, color: AppColors.accent, size: 12),
-                const SizedBox(width: 3),
-                Text(
-                  '${game.voteAverage.toStringAsFixed(1)}/10',
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12),
-                ),
-                if (game.playtime != null && game.playtime! > 0) ...[
-                  const SizedBox(width: 10),
-                  const Icon(Icons.timer_outlined,
-                      color: AppColors.textSecondary, size: 12),
-                  const SizedBox(width: 3),
-                  Text(
-                    '~${game.playtime}h',
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 12),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ],
-      ),
-      trailing: _AddButton(
-        isTracked: isTracked,
-        isAdding: _adding,
-        onTap: _addToBacklog,
-      ),
-    );
+          trailing: _AddButton(
+            isTracked: isTracked,
+            isAdding: _adding,
+            onTap: _addToBacklog,
+          ),
+        ));
   }
 }
 
@@ -404,12 +376,11 @@ class _AddButton extends StatelessWidget {
       child: Container(
         width: 36,
         height: 36,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.divider),
+          color: AppColors.accent,
         ),
-        child: const Icon(Icons.add, color: AppColors.textSecondary, size: 20),
+        child: const Icon(Icons.add, color: AppColors.ink, size: 20),
       ),
     );
   }
@@ -424,10 +395,10 @@ class _Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadii.image),
       child: SizedBox(
-        width: 64,
-        height: 44,
+        width: 72,
+        height: 48,
         child: url != null
             ? MediaImage(
                 imageUrl: url!,

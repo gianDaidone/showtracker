@@ -1,15 +1,14 @@
 import '../../../core/widgets/library_filter.dart';
 import '../../sync/presentation/sync_status_action.dart';
-import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/riverpod_utils.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/widgets/animated_refresh_button.dart';
+import '../../../core/widgets/media_detail.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/local_show_snapshot.dart';
 import '../data/models/tmdb_show_detail.dart';
@@ -17,15 +16,7 @@ import '../data/tmdb_service.dart';
 import '../providers/series_providers.dart';
 import 'widgets/season_section.dart';
 
-/// Torna alla schermata precedente, o alla lista serie se il dettaglio è
-/// stato aperto direttamente (deep link, widget) e non c'è niente sotto.
-void _leaveDetail(BuildContext context) {
-  if (context.canPop()) {
-    context.pop();
-  } else {
-    context.go('/series');
-  }
-}
+void _leaveDetail(BuildContext context) => leaveDetail(context, '/series');
 
 class ShowDetailScreen extends ConsumerWidget {
   final int tmdbId;
@@ -147,7 +138,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   _StatusSelector(trackedShow: trackedShow),
                 const SizedBox(height: 16),
                 if (detail.isLocalSnapshot) ...[
-                  const _DetailWarningBanner(
+                  const DetailWarningBanner(
                     message: 'Modalità offline: dati salvati sul dispositivo. '
                         'Alcune informazioni potrebbero essere incomplete.',
                   ),
@@ -160,18 +151,15 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   const SizedBox(height: 24),
                 ],
                 if (detail.overview?.isNotEmpty == true) ...[
-                  Text('Trama', style: Theme.of(context).textTheme.titleLarge),
+                  const DetailSectionTitle('Trama'),
                   const SizedBox(height: 8),
-                  _Overview(text: detail.overview!),
+                  DetailOverview(detail.overview!),
                   const SizedBox(height: 16),
                 ],
                 _InfoBox(detail: detail),
                 const SizedBox(height: 20),
-                Semantics(
-                    header: true,
-                    child: Text('Episodi',
-                        key: const ValueKey('episodes-heading'),
-                        style: Theme.of(context).textTheme.titleLarge)),
+                const DetailSectionTitle('Episodi',
+                    textKey: ValueKey('episodes-heading')),
               ],
             ),
           ),
@@ -226,7 +214,7 @@ class _AnimeDataUnavailableBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _DetailWarningBanner(
+    return DetailWarningBanner(
       message: isLocalSnapshot
           ? 'Dati anime incompleti: la suddivisione in parti non è salvata sul '
               'dispositivo. Non è possibile segnare episodi finché i dati '
@@ -239,41 +227,6 @@ class _AnimeDataUnavailableBanner extends StatelessWidget {
   }
 }
 
-class _DetailWarningBanner extends StatelessWidget {
-  final String message;
-  const _DetailWarningBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.accent.withAlpha(20),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.accent.withAlpha(90)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.cloud_off_rounded,
-              color: AppColors.accent, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ── Backdrop AppBar ───────────────────────────────────────────────────────────
 
 class _BackdropAppBar extends StatelessWidget {
@@ -281,60 +234,14 @@ class _BackdropAppBar extends StatelessWidget {
   const _BackdropAppBar({required this.detail});
 
   @override
-  Widget build(BuildContext context) {
-    return SliverAppBar(
-      expandedHeight: detail.backdropUrl == null
-          ? kToolbarHeight
-          : (MediaQuery.sizeOf(context).width * .8).clamp(240, 390),
-      pinned: true,
-      backgroundColor: AppColors.background,
-      surfaceTintColor: Colors.transparent,
-      leading: IconButton(
-        style:
-            IconButton.styleFrom(backgroundColor: AppColors.ink.withAlpha(145)),
-        tooltip: 'Indietro',
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => _leaveDetail(context),
-      ),
-      actions: [
-        const SyncStatusAction(),
-        _RefreshButton(tmdbId: detail.id, isAnime: detail.isAnime),
-      ],
-      flexibleSpace: FlexibleSpaceBar(
-        background: detail.backdropUrl != null
-            ? MediaImage(
-                source: MediaImageSource.tmdbBackdrop,
-                imageUrl: detail.backdropUrl!,
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: AppColors.surface),
-                errorWidget: (_, __, ___) =>
-                    const ColoredBox(color: AppColors.surface),
-                imageBuilder: (_, img) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    image: DecorationImage(image: img, fit: BoxFit.cover),
-                  ),
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.ink,
-                          Colors.transparent,
-                          Colors.transparent,
-                          AppColors.background
-                        ],
-                        stops: [0, .24, .55, 1],
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : const ColoredBox(color: AppColors.surface),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DetailBackdropAppBar(
+        imageUrl: detail.backdropUrl,
+        fallbackRoute: '/series',
+        actions: [
+          const SyncStatusAction(),
+          _RefreshButton(tmdbId: detail.id, isAnime: detail.isAnime),
+        ],
+      );
 }
 
 // ── Refresh button ────────────────────────────────────────────────────────────
@@ -432,167 +339,14 @@ class _Header extends StatelessWidget {
   const _Header({required this.detail});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (detail.backdropUrl == null && detail.posterUrl != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: 90,
-              height: 135,
-              child: MediaImage(
-                source: MediaImageSource.tmdbPoster,
-                imageUrl: detail.posterUrl!,
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: AppColors.divider),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-        ],
-        // Testo
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                detail.name,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 32,
-                  letterSpacing: -1,
-                  height: 1.05,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  if (detail.voteAverage != null && detail.voteAverage! > 0)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.star,
-                            color: AppColors.accent, size: 16),
-                        const SizedBox(width: 4),
-                        Text(
-                          detail.voteAverage!.toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (detail.year != null)
-                    Text(
-                      '${detail.year}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                  if (detail.isAnime)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.accent.withAlpha(30),
-                        border:
-                            Border.all(color: AppColors.accent.withAlpha(150)),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'ANIME',
-                        style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (detail.genres.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: detail.genres
-                      .map((g) => Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.divider.withAlpha(80),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              g,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ))
-                      .toList(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ── Overview ──────────────────────────────────────────────────────────────────
-
-class _Overview extends StatefulWidget {
-  final String text;
-  const _Overview({required this.text});
-
-  @override
-  State<_Overview> createState() => _OverviewState();
-}
-
-class _OverviewState extends State<_Overview> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => setState(() => _expanded = !_expanded),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.text,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 14,
-              height: 1.5,
-            ),
-            maxLines: _expanded ? null : 3,
-            overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _expanded ? 'Mostra meno' : 'Mostra tutto',
-            style: const TextStyle(color: AppColors.accent, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DetailHeader(
+        title: detail.name,
+        posterUrl: detail.backdropUrl == null ? detail.posterUrl : null,
+        rating: detail.voteAverage,
+        metadata: [if (detail.year != null) '${detail.year}'],
+        badges: [if (detail.isAnime) const DetailAccentBadge('ANIME')],
+        genres: detail.genres,
+      );
 }
 
 // ── Track button ──────────────────────────────────────────────────────────────
@@ -612,31 +366,10 @@ class _TrackButtonState extends ConsumerState<_TrackButton> {
   @override
   Widget build(BuildContext context) {
     if (widget.trackedShow != null) return const SizedBox.shrink();
-
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: _loading ? null : _add,
-        icon: _loading
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.shadow,
-                ),
-              )
-            : const Icon(Icons.add, color: AppColors.shadow),
-        label: const Text(
-          'Aggiungi alla libreria',
-          style:
-              TextStyle(color: AppColors.shadow, fontWeight: FontWeight.bold),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-      ),
+    return DetailPrimaryButton(
+      label: 'Aggiungi alla libreria',
+      loading: _loading,
+      onPressed: _add,
     );
   }
 
@@ -675,46 +408,17 @@ class _RemoveShowButtonState extends ConsumerState<_RemoveShowButton> {
   bool _loading = false;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: TextButton.icon(
-        onPressed: _loading ? null : _remove,
-        icon: const Icon(Icons.delete_outline, size: 18),
-        label: const Text('Rimuovi dalla libreria'),
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.failure,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      DetailRemoveButton(loading: _loading, onPressed: _remove);
 
   Future<void> _remove() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Rimuovi serie?',
-            style: TextStyle(color: AppColors.textPrimary)),
-        content: Text(
+    final confirmed = await confirmDetailRemoval(
+      context,
+      title: 'Rimuovi serie?',
+      message:
           'Rimuoverai "${widget.title}" e tutti i progressi episodi salvati.',
-          style: const TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Rimuovi',
-                style: TextStyle(color: AppColors.failure)),
-          ),
-        ],
-      ),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _loading = true);
     try {
@@ -794,80 +498,29 @@ class _ErrorBody extends ConsumerWidget {
       message = error.toString();
     }
 
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-            onPressed: () => _leaveDetail(context),
-          ),
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isNotFound
-                          ? Icons.search_off_rounded
-                          : Icons.error_outline,
-                      size: 48,
-                      color: AppColors.failure,
-                    ),
-                    if (trackedShow != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        trackedShow.title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Anche un 404 può essere transitorio (cache TMDB in
-                    // aggiornamento), quindi il tentativo resta sempre possibile.
-                    TextButton.icon(
-                      onPressed: () {
-                        ref.invalidate(rawShowDetailProvider(tmdbId));
-                        ref.invalidate(showDetailProvider(tmdbId));
-                      },
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Riprova'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.accent,
-                      ),
-                    ),
-                    if (trackedShow != null) ...[
-                      const SizedBox(height: 8),
-                      _RemoveShowButton(
-                        title: trackedShow.title,
-                        trackedShow: trackedShow,
-                        onRemoved: () {
-                          if (context.mounted) _leaveDetail(context);
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+    return DetailErrorView(
+      fallbackRoute: '/series',
+      icon: isNotFound ? Icons.search_off_rounded : Icons.error_outline,
+      title: trackedShow?.title,
+      message: message,
+      // Anche un 404 può essere transitorio (cache TMDB in aggiornamento),
+      // quindi il tentativo resta sempre possibile.
+      onRetry: () {
+        ref.invalidate(rawShowDetailProvider(tmdbId));
+        ref.invalidate(showDetailProvider(tmdbId));
+      },
+      extra: [
+        if (trackedShow != null) ...[
+          const SizedBox(height: 8),
+          _RemoveShowButton(
+            title: trackedShow.title,
+            trackedShow: trackedShow,
+            onRemoved: () {
+              if (context.mounted) _leaveDetail(context);
+            },
           ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -898,72 +551,10 @@ class _InfoBox extends StatelessWidget {
       statusColor = AppColors.highlight;
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceAround,
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          _InfoItem(
-            label: 'Stagioni',
-            value: '${detail.numberOfSeasons ?? "-"}',
-          ),
-          _InfoItem(
-            label: 'Episodi',
-            value: '${detail.numberOfEpisodes ?? "-"}',
-          ),
-          Column(
-            children: [
-              const Text(
-                'Stato',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                detail.statusLabel,
-                style: TextStyle(
-                  color: statusColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoItem extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoItem({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-      ],
-    );
+    return DetailInfoPanel(stats: [
+      DetailInfo('Stagioni', '${detail.numberOfSeasons ?? "-"}'),
+      DetailInfo('Episodi', '${detail.numberOfEpisodes ?? "-"}'),
+      DetailInfo('Stato', detail.statusLabel, color: statusColor),
+    ]);
   }
 }

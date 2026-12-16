@@ -3,8 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:intl/intl.dart';
 import '../../../core/widgets/media_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -12,10 +12,13 @@ import 'package:video_player/video_player.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/widgets/animated_refresh_button.dart';
+import '../../../core/widgets/media_detail.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/models/game_trailer.dart';
 import '../data/models/rawg_game_detail.dart';
 import '../providers/games_providers.dart';
+
+const _fallbackRoute = '/games';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -35,7 +38,7 @@ class GameDetailScreen extends ConsumerWidget {
         .firstOrNull;
 
     return Scaffold(
-      appBar: detailAsync.value == null
+      appBar: detailAsync.value == null && !detailAsync.hasError
           ? AppBar(actions: const [SyncStatusAction()])
           : null,
       backgroundColor: AppColors.background,
@@ -43,16 +46,13 @@ class GameDetailScreen extends ConsumerWidget {
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
-        error: (e, _) => _ErrorBody(message: e.toString()),
+        error: (e, _) => _ErrorBody(rawgId: rawgId, trackedGame: trackedGame),
         data: (detail) {
-          // Costruisce l'array di frame: coverUrl come primo + screenshot aggiuntivi,
-          // deduplicati (stessa logica della vecchia app)
+          // La copertina è il fondale: la galleria mostra gli altri frame,
+          // deduplicati.
           final shots = screenshotsAsync.value ?? [];
-          final seen = <String>{};
-          final frames = <String>[
-            if (detail.coverUrl != null) detail.coverUrl!,
-            ...shots,
-          ].where((url) => seen.add(url)).toList();
+          final seen = <String>{if (detail.coverUrl != null) detail.coverUrl!};
+          final frames = shots.where((url) => seen.add(url)).toList();
 
           return _DetailBody(
             detail: detail,
@@ -68,7 +68,7 @@ class GameDetailScreen extends ConsumerWidget {
 
 // ── Body ──────────────────────────────────────────────────────────────────────
 
-class _DetailBody extends ConsumerWidget {
+class _DetailBody extends StatelessWidget {
   final RawgGameDetail detail;
   final List<String> frames;
   final List<GameTrailer> trailers;
@@ -82,274 +82,186 @@ class _DetailBody extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final trackedGame = this.trackedGame;
+    final playtime = detail.playtime;
+    final release = detail.releaseDateParsed;
     return CustomScrollView(
       slivers: [
-        // ── Intestazione: pulsanti, titolo, carosello screenshot ─────────
+        DetailBackdropAppBar(
+          imageUrl: detail.coverUrl,
+          source: MediaImageSource.generic,
+          fallbackRoute: _fallbackRoute,
+          actions: [
+            const SyncStatusAction(),
+            _RefreshButton(rawgId: detail.id),
+          ],
+        ),
         SliverToBoxAdapter(
-          child: SafeArea(
-            bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _TopBar(rawgId: detail.id),
-                _ScreenshotCarousel(frames: frames),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: _TitleBlock(detail: detail),
+                DetailHeader(
+                  title: detail.name,
+                  rating: detail.voteAverage,
+                  ratingSemantics:
+                      'Voto RAWG ${detail.voteAverage.toStringAsFixed(1)}',
+                  metadata: [
+                    if (detail.year != null) '${detail.year}',
+                    if (playtime != null && playtime > 0) '~$playtime h',
+                  ],
+                  genres: detail.genres,
+                ),
+                const SizedBox(height: 16),
+                if (trackedGame == null)
+                  _TrackButton(detail: detail)
+                else
+                  _TrackedStatus(game: trackedGame),
+                const SizedBox(height: 16),
+                if (detail.overview?.isNotEmpty == true) ...[
+                  const DetailSectionTitle('Trama'),
+                  const SizedBox(height: 8),
+                  DetailOverview(detail.overview!, collapsedLines: 5),
+                  const SizedBox(height: 16),
+                ],
+                DetailInfoPanel(
+                  stats: [
+                    DetailInfo(
+                        'Uscita',
+                        release == null
+                            ? 'Da annunciare'
+                            : DateFormat('dd/MM/yyyy').format(release)),
+                    DetailInfo('Durata media',
+                        playtime != null && playtime > 0 ? '$playtime h' : '-'),
+                  ],
+                  rows: [
+                    DetailInfo(
+                        'Sviluppatore',
+                        detail.developers.isNotEmpty
+                            ? detail.developers.join(', ')
+                            : '-'),
+                    DetailInfo(
+                        'Publisher',
+                        detail.publishers.isNotEmpty
+                            ? detail.publishers.join(', ')
+                            : '-'),
+                    DetailInfo(
+                        'Piattaforme',
+                        detail.platforms.isNotEmpty
+                            ? detail.platforms.join(', ')
+                            : '-'),
+                  ],
                 ),
               ],
             ),
           ),
         ),
-
+        if (frames.isNotEmpty) ...[
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 24, 16, 8),
+              child: DetailSectionTitle('Galleria'),
+            ),
+          ),
+          SliverToBoxAdapter(child: _ScreenshotCarousel(frames: frames)),
+        ],
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Generi
-                if (detail.genres.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: detail.genres
-                        .map((g) => Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                g,
-                                style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 11),
-                              ),
-                            ))
-                        .toList(),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Pulsante aggiungi / rimuovi
-                _TrackButton(detail: detail, trackedGame: trackedGame),
-
-                const SizedBox(height: 24),
-                _InfoBox(detail: detail),
-                const SizedBox(height: 24),
-
-                // Descrizione
-                if (detail.overview?.isNotEmpty == true) ...[
-                  const Text(
-                    'Trama',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _ExpandableText(text: detail.overview!),
-                ],
-
-                // Trailer
                 if (trailers.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   _Section(
                     title: 'Trailer',
                     child: _TrailerList(trailers: trailers),
                   ),
                 ],
-
-                // Tag
                 if (detail.tags.isNotEmpty) ...[
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   _Section(
                     title: 'Tag',
                     child: Wrap(
-                      spacing: 8,
+                      spacing: 6,
                       runSpacing: 6,
-                      children: detail.tags
-                          .take(10)
-                          .map((t) => _Tag(label: t))
-                          .toList(),
+                      children: [
+                        for (final t in detail.tags.take(10)) DetailTag(t)
+                      ],
                     ),
                   ),
                 ],
-
-                const SizedBox(height: 32),
-
-                // RAWG Attribution
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.divider),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.videogame_asset,
-                          color: AppColors.textSecondary, size: 28),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Video game data and information are sourced from RAWG.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            final slug = detail.slug.isNotEmpty
-                                ? detail.slug
-                                : detail.id.toString();
-                            launchUrl(Uri.parse('https://rawg.io/games/$slug'),
-                                mode: LaunchMode.externalApplication);
-                          },
-                          icon: const Icon(Icons.open_in_new,
-                              color: AppColors.textPrimary, size: 18),
-                          label: const Text(
-                            'Vedi su RAWG',
-                            style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            side: const BorderSide(color: AppColors.divider),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
+                _RawgAttribution(detail: detail),
               ],
             ),
           ),
         ),
+        if (trackedGame != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: _RemoveGameButton(
+                  title: detail.name, trackedGame: trackedGame),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 32)),
       ],
     );
   }
 }
 
-// ── Top bar ───────────────────────────────────────────────────────────────────
+// ── Attribuzione RAWG ─────────────────────────────────────────────────────────
 
-class _TopBar extends StatelessWidget {
-  final int rawgId;
-  const _TopBar({required this.rawgId});
-
-  @override
-  Widget build(BuildContext context) {
-    // Nella stessa Row: restano centrati sulla stessa linea anche quando il
-    // pulsante aggiorna si allarga in "Aggiornamento…".
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: SizedBox(
-        height: 36,
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/games');
-                }
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_back,
-                    color: AppColors.textPrimary, size: 20),
-              ),
-            ),
-            const Spacer(),
-            const SyncStatusAction(),
-            _RefreshButton(rawgId: rawgId),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Titolo + voto/anno ────────────────────────────────────────────────────────
-
-class _TitleBlock extends StatelessWidget {
+class _RawgAttribution extends StatelessWidget {
   final RawgGameDetail detail;
-  const _TitleBlock({required this.detail});
+  const _RawgAttribution({required this.detail});
 
   @override
   Widget build(BuildContext context) {
-    final hasRating = detail.voteAverage > 0;
-    final hasYear = detail.year != null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          detail.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 30,
-            letterSpacing: -.8,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ),
-        if (hasRating || hasYear) ...[
-          const SizedBox(height: 6),
-          Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.panel),
+      ),
+      child: Column(
+        children: [
+          const Row(
             children: [
-              if (hasRating) ...[
-                const Icon(Icons.star, color: AppColors.accent, size: 16),
-                const SizedBox(width: 4),
-                Text(
-                  detail.voteAverage.toStringAsFixed(1),
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-              if (hasRating && hasYear)
-                const Text(
-                  '  ·  ',
-                  style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                ),
-              if (hasYear)
-                Text(
-                  '${detail.year}',
-                  style: const TextStyle(
+              Icon(Icons.videogame_asset_outlined,
+                  color: AppColors.textSecondary, size: 22),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Video game data and information are sourced from RAWG.',
+                  style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 14,
+                    fontSize: 12,
+                    height: 1.5,
                   ),
                 ),
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                final slug =
+                    detail.slug.isNotEmpty ? detail.slug : detail.id.toString();
+                launchUrl(Uri.parse('https://rawg.io/games/$slug'),
+                    mode: LaunchMode.externalApplication);
+              },
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: const Text('Vedi su RAWG'),
+            ),
+          ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -473,7 +385,7 @@ class _FrameCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: _ScreenshotCarouselState._hPadding),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.image),
         child: ColoredBox(
           color: AppColors.surface,
           child: SizedBox.expand(child: child),
@@ -1027,9 +939,6 @@ class _RefreshButtonState extends ConsumerState<_RefreshButton> {
     return AnimatedRefreshButton(
       state: _state,
       onPressed: _refresh,
-      idleBackgroundColor: AppColors.surface,
-      // Lo posiziona già la Row dell'header, allineato al pulsante indietro
-      margin: EdgeInsets.zero,
     );
   }
 }
@@ -1038,8 +947,7 @@ class _RefreshButtonState extends ConsumerState<_RefreshButton> {
 
 class _TrackButton extends ConsumerStatefulWidget {
   final RawgGameDetail detail;
-  final TrackedGame? trackedGame;
-  const _TrackButton({required this.detail, required this.trackedGame});
+  const _TrackButton({required this.detail});
 
   @override
   ConsumerState<_TrackButton> createState() => _TrackButtonState();
@@ -1048,100 +956,117 @@ class _TrackButton extends ConsumerStatefulWidget {
 class _TrackButtonState extends ConsumerState<_TrackButton> {
   bool _loading = false;
 
-  Future<void> _toggle() async {
+  @override
+  Widget build(BuildContext context) => DetailPrimaryButton(
+        label: 'Aggiungi al backlog',
+        loading: _loading,
+        onPressed: _add,
+      );
+
+  Future<void> _add() async {
     setState(() => _loading = true);
     try {
-      final notifier = ref.read(trackedGamesProvider.notifier);
-      if (widget.trackedGame != null) {
-        await notifier.removeGame(widget.trackedGame!.id);
-      } else {
-        await notifier.addGame(widget.detail);
-      }
+      await ref.read(trackedGamesProvider.notifier).addGame(widget.detail);
     } catch (_) {
-      final name = widget.detail.name;
-      AppToast.show(
-        widget.trackedGame != null
-            ? 'Impossibile rimuovere "$name"'
-            : 'Impossibile aggiungere "$name"',
-      );
+      AppToast.show('Impossibile aggiungere "${widget.detail.name}"');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final isTracked = widget.trackedGame != null;
-    return SizedBox(
-      width: double.infinity,
-      child: isTracked
-          ? OutlinedButton.icon(
-              onPressed: _loading ? null : _toggle,
-              icon: const Icon(Icons.check, color: AppColors.textSecondary),
-              label: const Text(
-                'Nel backlog',
-                style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.bold),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.divider),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-            )
-          : FilledButton.icon(
-              onPressed: _loading ? null : _toggle,
-              icon: _loading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: AppColors.accent),
-                    )
-                  : const Icon(Icons.add, color: AppColors.accent),
-              label: const Text(
-                'Aggiungi al backlog',
-                style: TextStyle(
-                    color: AppColors.accent, fontWeight: FontWeight.bold),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.textPrimary.withAlpha(24),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-    );
-  }
 }
 
-// ── UI helpers ────────────────────────────────────────────────────────────────
-
-class _Tag extends StatelessWidget {
-  final String label;
-  const _Tag({required this.label});
+/// Stato in libreria: il voto si assegna dalla lista Giochi, qui si legge.
+class _TrackedStatus extends StatelessWidget {
+  final TrackedGame game;
+  const _TrackedStatus({required this.game});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.divider.withAlpha(80),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
+    final rating = game.userRating;
+    final (icon, label, color) = switch (game.status) {
+      MediaStatus.completed => (
+          Icons.check_circle_rounded,
+          rating == null
+              ? 'Giocato'
+              : 'Giocato · voto ${rating.toStringAsFixed(rating % 1 == 0 ? 0 : 1)}',
+          AppColors.success
+        ),
+      MediaStatus.dropped => (
+          Icons.flag_rounded,
+          'Abbandonato',
+          AppColors.failure
+        ),
+      _ => (Icons.bookmark_rounded, 'Nel backlog', AppColors.highlight),
+    };
+    return Semantics(
+      label: 'Stato: $label',
+      excludeSemantics: true,
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.row),
+          border: Border.all(color: color.withAlpha(110)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      color: color, fontWeight: FontWeight.w700, fontSize: 15)),
+            ),
+          ],
         ),
       ),
     );
   }
 }
+
+class _RemoveGameButton extends ConsumerStatefulWidget {
+  final String title;
+  final TrackedGame trackedGame;
+  final VoidCallback? onRemoved;
+  const _RemoveGameButton(
+      {required this.title, required this.trackedGame, this.onRemoved});
+
+  @override
+  ConsumerState<_RemoveGameButton> createState() => _RemoveGameButtonState();
+}
+
+class _RemoveGameButtonState extends ConsumerState<_RemoveGameButton> {
+  bool _loading = false;
+
+  @override
+  Widget build(BuildContext context) =>
+      DetailRemoveButton(loading: _loading, onPressed: _remove);
+
+  Future<void> _remove() async {
+    final confirmed = await confirmDetailRemoval(
+      context,
+      title: 'Rimuovi gioco?',
+      message: 'Rimuoverai "${widget.title}" dalla tua libreria, '
+          'insieme a stato e voto.',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(trackedGamesProvider.notifier)
+          .removeGame(widget.trackedGame.id);
+      widget.onRemoved?.call();
+    } catch (_) {
+      AppToast.show('Impossibile rimuovere "${widget.title}"');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
 
 class _Section extends StatelessWidget {
   final String title;
@@ -1153,14 +1078,7 @@ class _Section extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-          ),
-        ),
+        DetailSectionTitle(title),
         const SizedBox(height: 8),
         child,
       ],
@@ -1168,158 +1086,35 @@ class _Section extends StatelessWidget {
   }
 }
 
-class _ExpandableText extends StatefulWidget {
-  final String text;
-  const _ExpandableText({required this.text});
+class _ErrorBody extends ConsumerWidget {
+  final int rawgId;
+  final TrackedGame? trackedGame;
+  const _ErrorBody({required this.rawgId, required this.trackedGame});
 
   @override
-  State<_ExpandableText> createState() => _ExpandableTextState();
-}
-
-class _ExpandableTextState extends State<_ExpandableText> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.text,
-          style: const TextStyle(
-              color: AppColors.textSecondary, fontSize: 14, height: 1.5),
-          maxLines: _expanded ? null : 5,
-          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: Text(
-            _expanded ? 'Mostra meno' : 'Mostra tutto',
-            style: const TextStyle(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ErrorBody extends StatelessWidget {
-  final String message;
-  const _ErrorBody({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, color: AppColors.failure, size: 48),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.failure),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Info Box ──────────────────────────────────────────────────────────────────
-
-class _InfoBox extends StatelessWidget {
-  final RawgGameDetail detail;
-  const _InfoBox({required this.detail});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _InfoItem(
-                  label: 'Sviluppatore',
-                  value: detail.developers.isNotEmpty
-                      ? detail.developers.join(', ')
-                      : '-',
-                  align: TextAlign.start,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _InfoItem(
-                  label: 'Publisher',
-                  value: detail.publishers.isNotEmpty
-                      ? detail.publishers.join(', ')
-                      : '-',
-                  align: TextAlign.start,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _InfoItem(
-            label: 'Piattaforme',
-            value:
-                detail.platforms.isNotEmpty ? detail.platforms.join(', ') : '-',
-            align: TextAlign.start,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trackedGame = this.trackedGame;
+    return DetailErrorView(
+      fallbackRoute: _fallbackRoute,
+      title: trackedGame?.title,
+      message: 'Impossibile caricare i dettagli del gioco. Controlla la '
+          'connessione e la chiave RAWG, poi riprova.',
+      onRetry: () {
+        ref.invalidate(gameDetailProvider(rawgId));
+        ref.invalidate(gameScreenshotsProvider(rawgId));
+        ref.invalidate(gameTrailersProvider(rawgId));
+      },
+      extra: [
+        if (trackedGame != null) ...[
+          const SizedBox(height: 8),
+          _RemoveGameButton(
+            title: trackedGame.title,
+            trackedGame: trackedGame,
+            onRemoved: () {
+              if (context.mounted) leaveDetail(context, _fallbackRoute);
+            },
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _InfoItem extends StatelessWidget {
-  final String label;
-  final String value;
-  final TextAlign align;
-  const _InfoItem(
-      {required this.label,
-      required this.value,
-      this.align = TextAlign.center});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: align == TextAlign.start
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          textAlign: align,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
-            height: 1.4,
-          ),
-          textAlign: align,
-        ),
       ],
     );
   }

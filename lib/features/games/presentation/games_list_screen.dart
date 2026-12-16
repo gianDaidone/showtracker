@@ -425,10 +425,7 @@ class _EmptyState extends StatelessWidget {
               onPressed: () => context.go('/search?filter=game'),
               icon: const Icon(Icons.search),
               label: const Text('Cerca un gioco'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.shadow,
-              ),
+              style: FilledButton.styleFrom(),
             ),
           ],
         ),

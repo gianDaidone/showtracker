@@ -3,6 +3,7 @@ import 'dart:async';
 
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_search_field.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -115,46 +116,17 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.divider, width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              autofocus: true,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              style:
-                  const TextStyle(color: AppColors.textPrimary, fontSize: 15),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 15),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty) ...[
-            GestureDetector(
-              onTap: onClear,
-              child: const Icon(Icons.cancel,
-                  color: AppColors.textSecondary, size: 20),
-            ),
-            const SizedBox(width: 8),
-          ],
-          const SyncStatusAction(),
-          const Icon(Icons.search, color: AppColors.accent, size: 26),
-        ],
-      ),
-    );
+    return Row(children: [
+      Expanded(
+          child: AppSearchField(
+        controller: controller,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        onClear: onClear,
+        hint: hint,
+      )),
+      const SyncStatusAction(),
+    ]);
   }
 }
 
@@ -348,8 +320,6 @@ class _ResultTile extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('"${movie.title}" aggiunto!'),
-            backgroundColor: AppColors.surface,
-            behavior: SnackBarBehavior.floating,
           ),
         );
       }

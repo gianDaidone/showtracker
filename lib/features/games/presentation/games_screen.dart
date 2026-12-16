@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../core/widgets/app_dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -182,12 +184,7 @@ class _RawgEmptyShellState extends ConsumerState<_RawgEmptyShell> {
               FilledButton(
                 onPressed: _saving ? null : _save,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.shadow,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
                 child: const Text('Salva e Attiva',
                     style: TextStyle(fontWeight: FontWeight.bold)),
@@ -513,12 +510,15 @@ class _GameCardState extends ConsumerState<_GameCard> {
   Future<void> _showRatingSheet(BuildContext context, TrackedGame game) async {
     await showModalBottomSheet<void>(
       context: context,
+      // Sopra la barra di navigazione flottante della shell.
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _RatingSheet(
         gameName: game.title,
+        coverUrl: game.coverUrl,
         onConfirm: (rating) async {
-          Navigator.of(context).pop();
+          Navigator.of(context, rootNavigator: true).pop();
           setState(() => _loading = true);
           try {
             await ref
@@ -529,7 +529,7 @@ class _GameCardState extends ConsumerState<_GameCard> {
           }
         },
         onFold: () async {
-          Navigator.of(context).pop();
+          Navigator.of(context, rootNavigator: true).pop();
           setState(() => _loading = true);
           try {
             await ref.read(trackedGamesProvider.notifier).markFolded(game.id);
@@ -712,11 +712,13 @@ class _CoverFallback extends StatelessWidget {
 
 class _RatingSheet extends StatefulWidget {
   final String gameName;
+  final String? coverUrl;
   final void Function(double rating) onConfirm;
   final VoidCallback onFold;
 
   const _RatingSheet({
     required this.gameName,
+    required this.coverUrl,
     required this.onConfirm,
     required this.onFold,
   });
@@ -735,169 +737,168 @@ class _RatingSheetState extends State<_RatingSheet> {
     return _base!.toDouble();
   }
 
+  void _select(int n) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _base = n;
+      if (n == 10) _half = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).viewInsets.bottom +
         MediaQuery.of(context).padding.bottom;
+    final rating = _effectiveRating;
+    final canHalf = _base != null && _base! < 10;
 
     return SingleChildScrollView(
         child: Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, 20, 20, bottomPad + 20),
+      decoration: sheetDecoration,
+      padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPad + 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Handle
+          const SheetHandle(),
+          const SizedBox(height: 20),
+
+          // ── Gioco ────────────────────────────────────────────────────────
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadii.image),
+                child: SizedBox.square(
+                    dimension: 52,
+                    child:
+                        ExcludeSemantics(child: _Cover(url: widget.coverUrl))),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text('Quanto ti è piaciuto?',
+                          style: Theme.of(context).textTheme.titleLarge),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.gameName,
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 14),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // ── Voto attuale ────────────────────────────────────────────────
           Container(
-            width: 40,
-            height: 4,
+            padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
             decoration: BoxDecoration(
-              color: AppColors.divider,
-              borderRadius: BorderRadius.circular(2),
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(AppRadii.panel),
             ),
-          ),
-          const SizedBox(height: 20),
-
-          // Titolo
-          const Text(
-            'Quanto ti è piaciuto?',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            widget.gameName,
-            style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-
-          // Griglia 1–10
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
-            children: List.generate(10, (i) {
-              final n = i + 1;
-              final selected = _base == n;
-              return GestureDetector(
-                onTap: () => setState(() {
-                  _base = n;
-                  _half = false;
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  constraints:
-                      const BoxConstraints(minWidth: 52, minHeight: 52),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.accent : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: selected ? AppColors.accent : AppColors.divider,
-                    ),
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Text(
-                      '$n',
-                      style: TextStyle(
-                        color: selected
-                            ? AppColors.shadow
-                            : AppColors.textSecondary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-
-          // Toggle mezzo punto
-          if (_base != null) ...[
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _HalfToggle(
-                  label: '$_base',
-                  active: !_half,
-                  onTap: () => setState(() => _half = false),
-                ),
-                if (_base! < 10) ...[
-                  const SizedBox(width: 12),
-                  _HalfToggle(
-                    label: '${_base! + 0.5}',
-                    active: _half,
-                    onTap: () => setState(() => _half = true),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    label: rating == null
+                        ? 'Nessun voto scelto'
+                        : 'Voto ${_format(rating)} su 10',
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: rating == null ? '–' : _format(rating),
+                              style: TextStyle(
+                                color: rating == null
+                                    ? AppColors.textSecondary
+                                    : AppColors.highlight,
+                                fontSize: 40,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.2,
+                              ),
+                            ),
+                            const TextSpan(
+                              text: ' / 10',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ]),
+                        ),
+                        if (rating == null) ...[
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Tocca un valore sulla scala',
+                            style: TextStyle(
+                                color: AppColors.textSecondary, fontSize: 14),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ],
+                ),
+                _HalfPointToggle(
+                  active: _half && canHalf,
+                  enabled: canHalf,
+                  onChanged: (v) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _half = v);
+                  },
+                ),
               ],
             ),
-          ] else
-            const SizedBox(height: 14),
-
+          ),
           const SizedBox(height: 16),
 
-          OutlinedButton.icon(
-            onPressed: widget.onFold,
-            icon: const Icon(Icons.flag_outlined),
-            label: const Text('Ho abbandonato il gioco'),
-            style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.failure,
-                minimumSize: const Size(double.infinity, 48),
-                side: BorderSide(color: AppColors.failure.withAlpha(100))),
+          // ── Scala 1–10 ───────────────────────────────────────────────────
+          _RatingScale(
+            base: _base,
+            half: _half && canHalf,
+            onSelect: _select,
           ),
+          const SizedBox(height: 20),
 
-          const SizedBox(height: 12),
-
-          // Annulla / Conferma
+          // ── Azioni ───────────────────────────────────────────────────────
+          FilledButton(
+            onPressed: rating != null ? () => widget.onConfirm(rating) : null,
+            child: const Text('Conferma'),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.divider),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Annulla'),
+                child: TextButton.icon(
+                  onPressed: widget.onFold,
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: const Text('Ho abbandonato il gioco',
+                      overflow: TextOverflow.ellipsis),
+                  style: TextButton.styleFrom(
+                      foregroundColor: AppColors.failure,
+                      alignment: Alignment.centerLeft),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _effectiveRating != null
-                      ? () => widget.onConfirm(_effectiveRating!)
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    disabledBackgroundColor: AppColors.accent.withAlpha(80),
-                    foregroundColor: AppColors.shadow,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text(
-                    'Conferma',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary),
+                child: const Text('Annulla'),
               ),
             ],
           ),
@@ -905,34 +906,154 @@ class _RatingSheetState extends State<_RatingSheet> {
       ),
     ));
   }
+
+  static String _format(double rating) =>
+      rating % 1 == 0 ? rating.toStringAsFixed(0) : rating.toStringAsFixed(1);
 }
 
-class _HalfToggle extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  const _HalfToggle(
-      {required this.label, required this.active, required this.onTap});
+/// Dieci segmenti che si riempiono fino al voto; il mezzo punto riempie a
+/// metà il segmento successivo.
+class _RatingScale extends StatelessWidget {
+  final int? base;
+  final bool half;
+  final ValueChanged<int> onSelect;
+
+  const _RatingScale(
+      {required this.base, required this.half, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border:
-              Border.all(color: active ? AppColors.accent : AppColors.divider),
+    final base = this.base ?? 0;
+    return Row(
+      children: [
+        for (var n = 1; n <= 10; n++) ...[
+          if (n > 1) const SizedBox(width: 4),
+          Expanded(
+            child: _RatingSegment(
+              value: n,
+              fill: n <= base
+                  ? 1.0
+                  : n == base + 1 && half
+                      ? .5
+                      : 0.0,
+              selected: n == base,
+              onTap: () => onSelect(n),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _RatingSegment extends StatelessWidget {
+  final int value;
+  final double fill;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RatingSegment({
+    required this.value,
+    required this.fill,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = fill == 1;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Voto $value',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: 52,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              height: selected ? 48 : 40,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.divider,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 180),
+                      widthFactor: fill,
+                      heightFactor: 1,
+                      child: const ColoredBox(color: AppColors.accent),
+                    ),
+                  ),
+                  Center(
+                    child: Text(
+                      '$value',
+                      style: TextStyle(
+                        color: filled ? AppColors.ink : AppColors.textPrimary,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                        fontSize: selected ? 17 : 15,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? AppColors.shadow : AppColors.textSecondary,
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
+      ),
+    );
+  }
+}
+
+class _HalfPointToggle extends StatelessWidget {
+  final bool active;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  const _HalfPointToggle(
+      {required this.active, required this.enabled, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = !enabled
+        ? AppColors.textSecondary.withAlpha(90)
+        : active
+            ? AppColors.ink
+            : AppColors.textPrimary;
+    return Semantics(
+      toggled: active,
+      enabled: enabled,
+      label: 'Aggiungi mezzo punto',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: enabled ? () => onChanged(!active) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: active ? AppColors.accent : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.row),
+            border: Border.all(
+                color: active ? AppColors.accent : AppColors.divider),
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              '+ ½',
+              style: TextStyle(
+                  color: color, fontSize: 18, fontWeight: FontWeight.w800),
+            ),
           ),
         ),
       ),
@@ -975,10 +1096,7 @@ class _EmptyBacklog extends StatelessWidget {
               onPressed: () => context.go('/search?filter=game'),
               icon: const Icon(Icons.search),
               label: const Text('Cerca Giochi'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.shadow,
-              ),
+              style: FilledButton.styleFrom(),
             ),
           ],
         ),

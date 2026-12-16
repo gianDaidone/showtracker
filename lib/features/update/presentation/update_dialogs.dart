@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ota_update/ota_update.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_dialogs.dart';
 import '../data/app_version.dart';
 import '../data/github_release_service.dart';
 
@@ -11,13 +12,7 @@ const installPermissionDeniedMessage =
     'Permesso di installazione negato. Abilita «Installa app sconosciute» per '
     'ShowTracker nelle impostazioni di Android e riprova.';
 
-// Stile dei dialog dell'app (vedi `_PreviousEpisodesDialog`): titolo bianco
-// in grassetto, testo grigio, azione secondaria grigia, primaria arancione.
-
-const _titleStyle = TextStyle(
-  color: AppColors.textPrimary,
-  fontWeight: FontWeight.bold,
-);
+// Titoli, testi e azioni seguono il tema e `app_dialogs.dart`.
 
 const _bodyStyle = TextStyle(
   color: AppColors.textSecondary,
@@ -25,26 +20,11 @@ const _bodyStyle = TextStyle(
   height: 1.5,
 );
 
-Widget _secondaryAction(String label, VoidCallback? onPressed) => TextButton(
-      onPressed: onPressed,
-      child: Text(
-        label,
-        style: TextStyle(
-          color: onPressed == null
-              ? AppColors.textSecondary.withAlpha(100)
-              : AppColors.textSecondary,
-        ),
-      ),
-    );
+Widget _secondaryAction(String label, VoidCallback? onPressed) =>
+    DialogSecondaryAction(label: label, onPressed: onPressed);
 
-Widget _primaryAction(String label, VoidCallback onPressed) => FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.shadow,
-      ),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-    );
+Widget _primaryAction(String label, VoidCallback onPressed) =>
+    DialogPrimaryAction(label: label, onPressed: onPressed);
 
 /// "Aggiornamento disponibile": restituisce `true` se l'utente sceglie
 /// "Aggiorna".
@@ -62,8 +42,7 @@ class UpdateAvailableDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final notes = release.notes;
     return AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: const Text('Aggiornamento disponibile', style: _titleStyle),
+      title: const Text('Aggiornamento disponibile'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,8 +99,7 @@ class InstallPermissionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: const Text('Permesso necessario', style: _titleStyle),
+      title: const Text('Permesso necessario'),
       content: const Text(
         'Per installare l\'aggiornamento, Android richiede di consentire a '
         'ShowTracker di installare app sconosciute.\n\n'
@@ -247,9 +225,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text('Download versione ${widget.release.version}',
-            style: _titleStyle),
+        title: Text('Download versione ${widget.release.version}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,7 +236,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
                 value: progress,
                 minHeight: 8,
                 color: AppColors.accent,
-                backgroundColor: AppColors.background,
+                backgroundColor: AppColors.divider,
               ),
             ),
             const SizedBox(height: 12),

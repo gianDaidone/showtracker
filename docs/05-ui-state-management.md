@@ -83,6 +83,17 @@ ShowTrackerApp → MaterialApp.router → GoRouter
 
 - Tema unico: `AppTheme.dark()` in `lib/core/theme/app_theme.dart`.
 - Material 3; `AppColors.background` #161622, surface #1E1E2E, accent #E68A00.
+  Raggi in `AppRadii`: immagini 12, righe e pulsanti 14, pannelli 18,
+  evidenza e dialoghi 22, fogli 28. Il tema definisce pulsanti pieni
+  (arancione, testo scuro), di testo, con bordo, dialoghi e fogli: le
+  schermate non ridefiniscono questi stili.
+- Dialoghi e fogli: `lib/core/widgets/app_dialogs.dart` (`showAppConfirmDialog`,
+  azioni secondaria/primaria/distruttiva, `SheetHandle`, `sheetDecoration`).
+  I fogli usano `useRootNavigator: true` per stare sopra la barra della shell.
+- Dettagli serie, film e giochi condividono `lib/core/widgets/media_detail.dart`:
+  fondale sfumato, intestazione, trama, pannello informazioni, avvisi,
+  azione primaria, rimozione con conferma e vista d'errore con «Riprova».
+- Campi di ricerca: `AppSearchField`. Toast: successo verde, errore rosso.
 - Nuovi testi utente italiani; mantenere etichette per dominio e mesi italiani.
   Label metadati anime come `Winter 2026` sono un comportamento esistente del modello.
 - Geist è incluso localmente in `assets/fonts/` insieme alla licenza OFL,
