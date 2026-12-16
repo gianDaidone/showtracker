@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart'
     show AsyncNotifierProvider, FutureProvider, StreamProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:http/http.dart' as http;
+import '../../../core/constants.dart';
 import '../../../core/network/tmdb_http_client.dart';
 import '../../../core/auth/auth_state.dart';
 
@@ -1116,6 +1117,9 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       // Solo AniList conosce l'ora esatta; per TMDB resta la convenzione 09:00.
       useExactTime: detail.isAnime,
       seasonName: seasonName,
+      posterUrl: detail.posterPath == null
+          ? null
+          : '$kTmdbImageBase/w342${detail.posterPath}',
     );
   }
 }

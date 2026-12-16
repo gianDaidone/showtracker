@@ -77,4 +77,58 @@ void main() {
       expect(bytes[25], 6);
     });
   }
+
+  test('i widget seguono il tema chiaro/scuro con la palette dell\'app', () {
+    final light = _read('$_res/values/colors.xml');
+    final dark = _read('$_res/values-night/colors.xml');
+    for (final name in [
+      'widget_surface',
+      'widget_text_primary',
+      'widget_text_secondary',
+      'widget_accent_text',
+      'widget_divider',
+    ]) {
+      expect(light, contains('name="$name"'));
+      expect(dark, contains('name="$name"'));
+    }
+    expect(dark, contains('<color name="widget_surface">#1E1E2E</color>'));
+    // Niente colori dinamici di sistema: restano quelli di AppColors.
+    expect(File('$_res/values-v31/colors.xml').existsSync(), isFalse);
+    for (final layout in [
+      'widget_prossimamente',
+      'widget_upcoming_card_1',
+      'widget_upcoming_card_2',
+      'widget_maratona_plain',
+      'widget_maratona',
+      'widget_prossimamente_preview',
+      'widget_maratona_preview',
+    ]) {
+      final xml = _read('$_res/layout/$layout.xml');
+      expect(
+          RegExp(r'android:(textColor|background)="#').hasMatch(xml), isFalse,
+          reason: '$layout non deve avere colori scritti a mano');
+      // RemoteViews non accetta View semplici: il widget non si caricherebbe.
+      expect(RegExp(r'<View[\s>]').hasMatch(xml), isFalse,
+          reason: '$layout usa una View non supportata');
+    }
+    expect(_read('$_res/layout/widget_prossimamente.xml'),
+        contains('@drawable/widget_rounded_bg'));
+    expect(_read('$_res/drawable/widget_rounded_bg.xml'),
+        contains('@color/widget_surface'));
+  });
+
+  test('notifiche episodio: aggancio del plugin e Application registrati', () {
+    final plugin = File('third_party/flutter_local_notifications/android/src/'
+            'main/java/com/dexterous/flutterlocalnotifications/'
+            'FlutterLocalNotificationsPlugin.java')
+        .readAsStringSync();
+    expect(plugin,
+        contains('applyDecorator(context, notificationDetails, builder);'));
+    expect(File('pubspec.yaml').readAsStringSync(),
+        contains('path: third_party/flutter_local_notifications'));
+    expect(File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+        contains('android:name=".ShowTrackerApplication"'));
+    expect(File('android/app/src/main/res/raw/keep.xml').readAsStringSync(),
+        contains('@drawable/debug_notification_poster'));
+  });
 }

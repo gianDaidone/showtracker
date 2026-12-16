@@ -30,28 +30,22 @@ class _DebugScreenState extends State<DebugScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Debug'),
-        backgroundColor: AppColors.surface,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           // ── Azioni notifiche ──────────────────────────────────────────────
-          Text(
-            'Notifiche',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(color: AppColors.accent),
+          Text('Notifiche', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 4),
+          const Text(
+            'Prova con «Serie di prova», S01E01 e una locandina di esempio.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
           ),
           const SizedBox(height: 16),
-          _ActionTile(
+          const _ActionTile(
             icon: Icons.notifications,
             label: 'Manda subito',
-            onTap: () => NotificationService.showImmediate(
-              title: 'Test ShowTracker',
-              body:
-                  'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
-            ),
+            onTap: NotificationService.showImmediate,
           ),
           const SizedBox(height: 12),
           Row(
@@ -61,11 +55,7 @@ class _DebugScreenState extends State<DebugScreen> {
                   icon: Icons.schedule,
                   label: 'Tra $_delaySeconds secondi',
                   onTap: () => NotificationService.scheduleInSeconds(
-                    seconds: _delaySeconds,
-                    title: 'Test ShowTracker',
-                    body:
-                        'Stagione 1, episodio 1: «Episodio pilota» è disponibile oggi!',
-                  ),
+                      seconds: _delaySeconds),
                 ),
               ),
               const SizedBox(width: 8),
@@ -100,13 +90,8 @@ class _DebugScreenState extends State<DebugScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Programmate',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(color: AppColors.accent),
-                ),
+                child: Text('Programmate',
+                    style: Theme.of(context).textTheme.titleLarge),
               ),
               IconButton(
                 icon: const Icon(Icons.refresh, color: AppColors.textSecondary),

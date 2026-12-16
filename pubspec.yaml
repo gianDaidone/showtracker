@@ -70,6 +70,8 @@ dev_dependencies:
 dependency_overrides:
   home_widget:
     path: third_party/home_widget
+  flutter_local_notifications:
+    path: third_party/flutter_local_notifications
 
 flutter:
   uses-material-design: true

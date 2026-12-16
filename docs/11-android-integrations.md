@@ -21,6 +21,24 @@ Fonti: `lib/core/services/notification_service.dart`,
 - Ricevitori Manifest gestiscono notifiche pianificate e reboot/package replace.
 - `_resolveNextEpisode` deve scavalcare il puntatore TMDB già trasmesso; snapshot
   locali parziali non devono rischedulare o cancellare puntatori validi.
+- Resa: icona monocromatica `ic_notification` tinta con l'accento `#E68A00`,
+  categoria promemoria, sottotitolo «Nuovo episodio» e orario di uscita.
+  Titolo: nome della serie. Testo (`episodeBody`): `S01E01 · «Titolo»`, o
+  `Nome stagione · E05` per stagioni con nome proprio; il segnaposto TMDB
+  «Episodio N» viene omesso. Testo espanso (`expandedBody`): la stessa riga
+  in grassetto e «Disponibile oggi» o «In onda ora» per gli anime.
+- Layout: `EpisodeNotificationDecorator.kt` (solo canale `episode_releases`)
+  sostituisce il contenuto con `notification_episode_collapsed/expanded.xml`:
+  intestazione di sistema, testi a sinistra con stili di sistema (seguono
+  chiaro/scuro) e locandina verticale centrata a destra, ridotta a 216 px
+  RGB_565. Aggancio nel plugin copiato in `third_party/flutter_local_notifications`
+  (vedi [third_party/README.md](../third_party/README.md)), registrato in
+  `ShowTrackerApplication` così vale anche quando l'allarme avvia il processo.
+- Locandina come `largeIcon`: scaricata (TMDB w342) alla pianificazione in
+  `notification_posters/<tmdbId>.jpg` del supporto app, sovrascritta a ogni
+  riprogrammazione. Se il download fallisce la notifica esce senza immagine.
+- Debug → «Manda subito» / «Tra N secondi» mostrano «Serie di prova» con la
+  locandina inclusa `debug_notification_poster` (protetta in `raw/keep.xml`).
 - Test del testo e MethodChannel non provano consegna OS con app chiusa.
 
 ## Widget home: Dart → plugin → Kotlin
@@ -55,11 +73,35 @@ Fonti:
 
 `WidgetLayout.kt` legge le dimensioni per istanza, gestisce il ridimensionamento
 e azzera le bitmap mancanti. I due receiver conservano nomi e chiavi.
-Da Vedere (2×2) usa immagine sfumata e testo sovrapposto. Con ID valido il
-contenitore apre il dettaglio. La freccia, la variante minima e lo stato
-vuoto aprono Serie. In Uscita (4×2) mostra al massimo due righe, nasconde
-quelle vuote e riduce i dati secondari quando manca spazio. Il tap apre
-`/series?tab=1`. I layout del selettore e i PNG sono separati dai dati reali.
+Da Vedere (2×2) con foto usa `widget_maratona.xml`: immagine sfumata, testo
+chiaro e freccia arancione, uguali nei due temi come la card in evidenza
+dell'app. Senza foto, con «Tutto in pari!» e nel formato minimo usa
+`widget_maratona_plain.xml`, che segue il tema. Con ID valido il contenitore
+apre il dettaglio. La freccia, la variante minima e lo stato vuoto aprono
+Serie. In Uscita (4×2) riprende il primo design: due card affiancate
+(`widget_upcoming_card_*`) con immagine, capsula arancione con l'indicazione
+relativa, titolo e codice · data. Con una sola uscita la card occupa tutta
+la larghezza; se l'altezza non basta per l'immagine restano i testi, con
+l'indicazione relativa in riga. I layout dei widget non usano `View`
+semplici, che RemoteViews rifiuta. Il tap apre `/series?tab=1`. I layout del selettore e i PNG
+(`tool/generate_widget_previews.ps1`) sono separati dai dati reali.
+
+### Colori e tema
+
+I widget usano solo risorse `@color/widget_*`: `values/colors.xml` contiene
+la palette chiara derivata da `AppColors`, `values-night/colors.xml` quella
+scura (`#1E1E2E`, `#9A9AB0`, `#FFA623`). Il launcher le risolve a ogni
+cambio di tema senza nuovo aggiornamento dei dati. Non si usano i colori
+dinamici di Material You né colori scritti nei layout: lo verifica
+`test/native_widget_metadata_test.dart`. Su Android 12+ i raggi seguono il
+launcher tramite `values-v31/dimens.xml`.
+
+### Icona dell'app
+
+Sfondo `#161622` e simbolo con gradiente `#FFC45C → #FFA623 → #E07600`.
+`tool/recolor_app_icon.py` ricolora il foreground originale e rigenera
+`assets/images/logo.webp`, foreground adattivi e icone legacy di tutte le
+densità. `ic_notification` deriva dalla sola forma (alpha), quindi non cambia.
 
 ### Interazione effettiva
 
