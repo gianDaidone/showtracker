@@ -279,6 +279,23 @@ locali. Chiudere il piano solo dopo aver registrato esiti e limiti residui.
 
 ## Riscontro della migrazione
 
+### Completamento del 16 dicembre 2026
+
+- Dettagli Film e Giochi portati sulla struttura del dettaglio Serie con i
+  componenti di `media_detail.dart`. Giochi: fondale dalla copertina, galleria
+  dagli screenshot, stato in libreria e rimozione con conferma (prima era
+  immediata dal pulsante «Nel backlog»).
+- Dialoghi, fogli, toast, SnackBar, campi di ricerca e pulsanti uniformati
+  tramite tema e `app_dialogs.dart`. Debug e Privacy allineati alle altre pagine.
+- Widget ridisegnati. «In Uscita» aveva perso il tema perché il layout usava
+  il fondo scuro fisso: ora entrambi seguono chiaro/scuro (vedi
+  [integrazioni Android](11-android-integrations.md#colori-e-tema)).
+- Notifiche con accento e testo espanso; icona dell'app ricolorata.
+- Verifica su emulatore: dettagli Film e Giochi, foglio voto, ricerca giochi,
+  selettore widget, Da Vedere con foto e In Uscita in tema chiaro e scuro.
+  Non provati sul launcher: Da Vedere senza foto e nel formato minimo,
+  la consegna reale delle notifiche.
+
 - Il 14 dicembre 2026 `flutter analyze --no-pub` non ha segnalato problemi.
   Tutti i 500 test di `flutter test --no-pub` sono passati. La compilazione
   con `flutter build apk --debug --no-pub` ha prodotto l'APK Android.

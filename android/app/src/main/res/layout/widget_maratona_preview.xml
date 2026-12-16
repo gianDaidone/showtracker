@@ -1,33 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Anteprima del selettore: contenuti dimostrativi, mai dati della libreria. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/maratona_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_rounded_bg"
-    android:clipToOutline="true"
-    android:id="@+id/maratona_container">
+    android:background="@drawable/widget_photo_bg"
+    android:clipToOutline="true">
 
     <ImageView
         android:id="@+id/img_poster_marathon"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:src="@drawable/widget_preview_scene" android:scaleType="centerCrop" />
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_preview_scene" />
 
     <ImageView
         android:id="@+id/img_gradient_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/gradient_overlay" />
+        android:background="@drawable/gradient_overlay"
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/watch_heading"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="10dp"
+        android:layout_margin="12dp"
         android:background="@drawable/badge_rounded"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="4dp"
+        android:drawableStart="@drawable/ic_widget_tv"
+        android:drawablePadding="6dp"
+        android:drawableTint="@color/widget_on_image_accent"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="4dp"
         android:text="@string/widget_watching_name"
-        android:textColor="@color/widget_text_primary"
+        android:textColor="@color/widget_on_image"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -36,9 +46,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:gravity="bottom"
         android:orientation="horizontal"
-        android:padding="8dp"
-        android:gravity="bottom">
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -50,44 +63,36 @@
                 android:id="@+id/tv_marathon_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:letterSpacing="-0.02"
+                android:maxLines="2"
                 android:text="@string/widget_preview_first_title"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:textColor="@color/widget_on_image"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tv_marathon_episode" android:text="@string/widget_preview_watching_episode"
+                android:id="@+id/tv_marathon_episode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/widget_accent"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/widget_preview_watching_episode"
+                android:textColor="@color/widget_on_image_accent"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                android:maxLines="2"
-                android:ellipsize="end" />
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Pulsante Freccia per aprire la home Serie -->
         <ImageView
             android:id="@+id/btn_open_show"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:layout_gravity="center_vertical"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_circle_orange"
-            android:tint="@color/app_background"
+            android:contentDescription="@string/open_series_home"
             android:padding="10dp"
             android:src="@drawable/ic_arrow_right_white"
-            android:contentDescription="@string/open_series_home" />
+            android:tint="@color/widget_on_accent" />
     </LinearLayout>
-    <ImageView
-        android:id="@+id/watch_compact"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone"
-        android:padding="5dp"
-        android:src="@drawable/ic_arrow_right_white"
-        android:tint="@color/widget_accent"
-        android:contentDescription="@string/open_series_home" />
 </RelativeLayout>

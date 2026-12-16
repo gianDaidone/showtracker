@@ -28,21 +28,27 @@ class MaratonaWidgetProvider : ResizableWidgetProvider() {
         height: Int
     ): RemoteViews {
         val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-        return RemoteViews(context.packageName, R.layout.widget_maratona).apply {
+        val title = widgetData.getString("marathon_title", "Tutto in pari!")
+        val episodeInfo = widgetData.getString("marathon_episode_title", "Ottimo lavoro.")
+        val showId = widgetData.getString("marathon_show_id", "")
 
-            val title = widgetData.getString("marathon_title", "Tutto in pari!")
-            val episodeInfo = widgetData.getString("marathon_episode_title", "Ottimo lavoro.")
-            val showId = widgetData.getString("marathon_show_id", "")
-
+        val compact = width < 116 || height < 62 * scale
+        // La foto vale solo per un titolo reale: «Tutto in pari!» resta sul
+        // fondo a tema, senza immagini del titolo precedente.
+        val poster = if (compact || showId.isNullOrBlank()) null
+            else decodePoster(widgetData.getString("marathon_image", ""))
+        val layout = if (poster != null) R.layout.widget_maratona else R.layout.widget_maratona_plain
+        return RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.tv_marathon_title, title)
             setTextViewText(R.id.tv_marathon_episode, episodeInfo)
 
-            val compact = width < 116 || height < 62 * scale
-            visible(R.id.watch_compact, compact)
             visible(R.id.watch_content, !compact)
             visible(R.id.watch_heading, !compact && height >= 118 * scale && width >= 122 * scale)
-            val image = if (compact || showId.isNullOrBlank()) null else widgetData.getString("marathon_image", "")
-            visible(R.id.img_gradient_overlay, loadPoster(R.id.img_poster_marathon, image))
+            if (poster != null) {
+                showPoster(R.id.img_poster_marathon, poster)
+            } else {
+                visible(R.id.watch_compact, compact)
+            }
 
             fun destination(path: String, request: Int): PendingIntent {
                 val intent = Intent(context, MainActivity::class.java).apply {
@@ -56,7 +62,7 @@ class MaratonaWidgetProvider : ResizableWidgetProvider() {
                 else destination("series/detail/$showId", 0)
             setOnClickPendingIntent(R.id.maratona_container, detail)
             setOnClickPendingIntent(R.id.btn_open_show, home)
-            setOnClickPendingIntent(R.id.watch_compact, home)
+            if (poster == null) setOnClickPendingIntent(R.id.watch_compact, home)
         }
     }
 }

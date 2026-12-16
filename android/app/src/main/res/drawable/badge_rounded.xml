@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Etichetta sopra la foto: sempre scura. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/widget_badge_bg" />
-    <corners android:radius="18dp" />
+    <solid android:color="@color/widget_image_badge" />
+    <corners android:radius="999dp" />
 </shape>

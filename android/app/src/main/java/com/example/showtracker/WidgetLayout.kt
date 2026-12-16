@@ -3,6 +3,7 @@ package com.example.showtracker
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.View
@@ -36,12 +37,18 @@ internal fun RemoteViews.visible(id: Int, show: Boolean) {
     setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
 }
 
-// Azzerare anche il bitmap: RemoteViews può riutilizzare la vista precedente.
-internal fun RemoteViews.loadPoster(id: Int, path: String?, sample: Int = 1): Boolean {
-    val bitmap = path?.takeIf { it.isNotBlank() }?.let {
+/** File assente o illeggibile: null, senza download dal launcher. */
+internal fun decodePoster(path: String?, sample: Int = 1): Bitmap? =
+    path?.takeIf { it.isNotBlank() }?.let {
         BitmapFactory.decodeFile(it, BitmapFactory.Options().apply { inSampleSize = sample })
     }
+
+// Azzerare anche il bitmap: RemoteViews può riutilizzare la vista precedente.
+internal fun RemoteViews.showPoster(id: Int, bitmap: Bitmap?): Boolean {
     setImageViewBitmap(id, bitmap)
     visible(id, bitmap != null)
     return bitmap != null
 }
+
+internal fun RemoteViews.loadPoster(id: Int, path: String?, sample: Int = 1): Boolean =
+    showPoster(id, decodePoster(path, sample))

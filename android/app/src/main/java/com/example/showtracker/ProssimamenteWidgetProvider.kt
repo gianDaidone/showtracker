@@ -30,27 +30,42 @@ class ProssimamenteWidgetProvider : ResizableWidgetProvider() {
         val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
         return RemoteViews(context.packageName, R.layout.widget_prossimamente).apply {
             val second = !widgetData.getString("upcoming_2_title", "").isNullOrBlank()
-            val rowHeight = height / if (second) 2 else 1
-            visible(R.id.upcoming_heading, height >= 144 * scale)
+            val heading = height >= 190 * scale
+            visible(R.id.upcoming_heading, heading)
             visible(R.id.card_2, second)
-            visible(R.id.row_divider, second)
+            visible(R.id.card_gap, second)
+            // Spazio per l'immagine: altezza utile meno padding, testata e
+            // due righe di testo. Sotto i 56 dp restano solo i testi.
+            val textBlock = 42 * scale
+            val media = height - 24 - (if (heading) 30 * scale else 0f) - textBlock
+            val showMedia = media >= 56
 
-            fun row(index: Int, image: Int, title: Int, episode: Int, date: Int, relative: Int) {
+            fun card(index: Int, frame: Int, image: Int, title: Int, episode: Int, separator: Int,
+                     date: Int, pill: Int, inline: Int) {
                 val prefix = "upcoming_${index}_"
                 val name = widgetData.getString(prefix + "title", if (index == 1) "Nessuna uscita" else "")
                 val code = widgetData.getString(prefix + "se", "")
-                val spacious = rowHeight >= 46 * scale
-                val showImage = width >= 275 * scale && spacious && !name.isNullOrEmpty()
-                loadPoster(image, if (showImage) widgetData.getString(prefix + "image", "") else null, 2)
+                val dateText = widgetData.getString(prefix + "date", "")
+                val countdown = widgetData.getString(prefix + "countdown", "")
+                val hasItem = !code.isNullOrBlank() || !dateText.isNullOrBlank()
+                val withMedia = showMedia && hasItem
+                visible(frame, withMedia)
+                loadPoster(image, if (withMedia) widgetData.getString(prefix + "image", "") else null, 2)
                 setTextViewText(title, name)
                 setTextViewText(episode, code)
-                visible(episode, spacious && !code.isNullOrBlank())
-                setTextViewText(relative, widgetData.getString(prefix + "countdown", ""))
-                visible(relative, spacious && width >= 205 * scale)
-                setTextViewText(date, widgetData.getString(prefix + "date", ""))
+                visible(episode, !code.isNullOrBlank())
+                setTextViewText(date, dateText)
+                visible(date, !dateText.isNullOrBlank())
+                visible(separator, !code.isNullOrBlank() && !dateText.isNullOrBlank())
+                setTextViewText(pill, countdown)
+                visible(pill, withMedia && !countdown.isNullOrBlank())
+                setTextViewText(inline, countdown)
+                visible(inline, !withMedia && !countdown.isNullOrBlank())
             }
-            row(1, R.id.img_poster_1, R.id.tv_title_1, R.id.tv_se_1, R.id.tv_date_1, R.id.tv_countdown_1)
-            row(2, R.id.img_poster_2, R.id.tv_title_2, R.id.tv_se_2, R.id.tv_date_2, R.id.tv_countdown_2)
+            card(1, R.id.media_1, R.id.img_poster_1, R.id.tv_title_1, R.id.tv_se_1, R.id.tv_sep_1,
+                R.id.tv_date_1, R.id.tv_countdown_1, R.id.tv_countdown_inline_1)
+            card(2, R.id.media_2, R.id.img_poster_2, R.id.tv_title_2, R.id.tv_se_2, R.id.tv_sep_2,
+                R.id.tv_date_2, R.id.tv_countdown_2, R.id.tv_countdown_inline_2)
 
             val intentRoot = Intent(context, MainActivity::class.java).apply {
                 data = Uri.parse("showtracker:///series?tab=1")

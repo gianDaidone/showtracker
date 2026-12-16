@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="upcoming_widget_bg">#1E1E2E</color>
-    <color name="upcoming_widget_text_primary">#FFFFFF</color>
-    <color name="upcoming_widget_text_secondary">#A1A1AA</color>
-    <color name="upcoming_widget_placeholder">#2C2D35</color>
+    <color name="widget_surface">#1E1E2E</color>
+    <color name="widget_surface_variant">#26263A</color>
+    <color name="widget_outline">#2C2C3E</color>
+    <color name="widget_divider">#2C2C3E</color>
+    <color name="widget_text_primary">#FFFFFF</color>
+    <color name="widget_text_secondary">#9A9AB0</color>
+    <color name="widget_accent_text">#FFA623</color>
+    <color name="widget_accent_tint">#3A2A14</color>
 </resources>

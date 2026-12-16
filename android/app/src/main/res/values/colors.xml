@@ -1,19 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Avvio e icona: sempre il fondo scuro dell'app (AppColors.background). -->
     <color name="app_background">#161622</color>
     <color name="iconBackground">#161622</color>
-    <color name="widget_background">#161622</color>
-    <color name="widget_accent">#FFA623</color>
-    <color name="widget_text_primary">#FFFFFF</color>
-    <color name="widget_text_secondary">#C1C1D2</color>
-    <color name="widget_badge_bg">#D9101019</color>
-    <color name="black_overlay_start">#00000000</color>
-    <color name="black_overlay_end">#F5101019</color>
+    <!-- Accento delle notifiche (AppColors.accent). -->
+    <color name="notification_accent">#E68A00</color>
 
-    <!-- Widget "Prossimamente": segue il tema di sistema (chiaro qui, scuro in
-         values-night, colori dinamici Material You in values-v31 / values-night-v31) -->
-    <color name="upcoming_widget_bg">#F4F4F8</color>
-    <color name="upcoming_widget_text_primary">#1B1B21</color>
-    <color name="upcoming_widget_text_secondary">#5E5E6A</color>
-    <color name="upcoming_widget_placeholder">#E1E1E8</color>
+    <!-- Widget: palette di AppColors in versione chiara; values-night la
+         sostituisce con quella scura. Il launcher risolve i colori a ogni
+         cambio di tema, senza aggiornare i dati. -->
+    <color name="widget_surface">#F7F6FA</color>
+    <color name="widget_surface_variant">#ECEAF2</color>
+    <color name="widget_outline">#1F161622</color>
+    <color name="widget_divider">#E2E0EA</color>
+    <color name="widget_text_primary">#1B1B26</color>
+    <color name="widget_text_secondary">#5C5C70</color>
+    <color name="widget_accent_text">#9A5400</color>
+    <color name="widget_accent_tint">#FCEBD2</color>
+
+    <!-- Uguali nei due temi: arancione pieno e testo sopra le foto. -->
+    <color name="widget_accent">#E68A00</color>
+    <color name="widget_on_accent">#101019</color>
+    <color name="widget_on_image">#FFFFFF</color>
+    <color name="widget_on_image_accent">#FFA623</color>
+    <color name="widget_image_badge">#B3101019</color>
+    <color name="black_overlay_start">#00101019</color>
+    <color name="black_overlay_end">#F2101019</color>
 </resources>

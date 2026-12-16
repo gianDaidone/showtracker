@@ -76,23 +76,32 @@ try {
     SavePng $scene 'widget_preview_scene'
     SavePng $alternate 'widget_preview_scene_alt'
 
+    # Colori: AppColors / risorse widget in values-night (tema scuro).
     $watching = [System.Drawing.Bitmap]::new(480, 480)
     $g = [System.Drawing.Graphics]::FromImage($watching)
     try {
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        $clip = RoundPath 0 0 480 480 32
+        $clip = RoundPath 0 0 480 480 44
         $g.SetClip($clip); $clip.Dispose()
         $g.DrawImage($scene, 0, 0, 480, 480)
-        Rounded $g '#161622' 28 26 166 40 20
-        Text $g 'Da Vedere' 24 '#FFFFFF' 39 29 $true
-        Text $g 'Serie di esempio' 29 '#FFFFFF' 28 369 $true
-        Text $g 'S01 E03' 26 '#FFA623' 28 414
-        Rounded $g '#E68A00' 383 383 68 68 34
-        $pen = [System.Drawing.Pen]::new((Color '#161622'), 4)
-        $g.DrawLine($pen, 405, 417, 431, 417)
-        $g.DrawLine($pen, 420, 406, 431, 417)
-        $g.DrawLine($pen, 420, 428, 431, 417)
+        $fade = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+            [System.Drawing.Rectangle]::new(0, 200, 480, 281), [System.Drawing.Color]::FromArgb(0, 16, 16, 25),
+            [System.Drawing.Color]::FromArgb(242, 16, 16, 25), 90.0)
+        $g.FillRectangle($fade, 0, 200, 480, 280)
+        $fade.Dispose()
+        Rounded $g '#B3101019' 36 36 178 44 22
+        $icon = [System.Drawing.Pen]::new((Color '#FFA623'), 3)
+        $g.DrawRectangle($icon, 52, 49, 22, 15); $g.DrawLine($icon, 58, 68, 68, 68); $icon.Dispose()
+        Text $g 'Da Vedere' 23 '#FFFFFF' 82 44 $true
+        Text $g 'Serie di esempio' 34 '#FFFFFF' 40 354 $true
+        Text $g 'S01 E03' 25 '#FFA623' 42 404 $true
+        Rounded $g '#E68A00' 368 368 80 80 40
+        $pen = [System.Drawing.Pen]::new((Color '#101019'), 5)
+        $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $g.DrawLine($pen, 400, 392, 416, 408)
+        $g.DrawLine($pen, 416, 408, 400, 424)
         $pen.Dispose()
         SavePng $watching 'widget_maratona_preview'
     } finally { $g.Dispose(); $watching.Dispose() }
@@ -102,23 +111,25 @@ try {
     try {
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        Rounded $g '#161622' 0 0 840 420 44
-        Text $g 'In Uscita' 26 '#FFFFFF' 28 19 $true
+        Rounded $g '#2C2C3E' 0 0 840 420 44
+        Rounded $g '#1E1E2E' 2 2 836 416 42
+        # Due card affiancate: immagine, capsula del tempo, titolo e codice.
         for ($i = 0; $i -lt 2; $i++) {
-            $y = 81 + $i * 166
-            $clip = RoundPath 28 $y 211 135 20
+            $x = 30 + $i * 400
+            $clip = RoundPath $x 30 380 250 24
             $g.SetClip($clip); $clip.Dispose()
             $art = $scene
             if ($i -eq 1) { $art = $alternate }
-            $g.DrawImage($art, [System.Drawing.Rectangle]::new(28, $y, 211, 135),
-                [System.Drawing.Rectangle]::new(0, 0, 720, 500), [System.Drawing.GraphicsUnit]::Pixel)
+            $g.DrawImage($art, [System.Drawing.Rectangle]::new($x, 30, 380, 250),
+                [System.Drawing.Rectangle]::new(0, 60, 720, 474), [System.Drawing.GraphicsUnit]::Pixel)
             $g.ResetClip()
-            $date = '12 nov'; $title = 'Serie di esempio'; $episode = 'S01 E04'; $countdown = 'Domani'
-            if ($i -eq 1) { $date = '14 nov'; $title = 'Una nuova avventura'; $episode = 'S02 E01'; $countdown = 'Tra 3 giorni' }
-            Text $g $title 30 '#FFFFFF' 265 ($y + 22) $true
-            Text $g $episode 25 '#C1C1D2' 265 ($y + 70)
-            Text $g $countdown 24 '#FFA623' 658 ($y + 22) $true
-            Text $g $date 23 '#C1C1D2' 658 ($y + 70)
+            $date = '12 nov'; $title = 'Serie di esempio'; $episode = 'S01 E04'; $countdown = 'Domani'; $pill = 112
+            if ($i -eq 1) { $date = '14 nov'; $title = 'Una nuova avventura'; $episode = 'S02 E01'; $countdown = 'Tra 3 giorni'; $pill = 166 }
+            Rounded $g '#E68A00' ($x + 12) 226 $pill 42 21
+            Text $g $countdown 23 '#101019' ($x + 28) 232 $true
+            Text $g $title 30 '#FFFFFF' ($x - 2) 296 $true
+            Text $g $episode 25 '#FFA623' $x 344 $true
+            Text $g ([string][char]0x00B7 + "  $date") 25 '#9A9AB0' ($x + 104) 344
         }
         SavePng $upcoming 'widget_prossimamente_preview'
     } finally { $g.Dispose(); $upcoming.Dispose() }
