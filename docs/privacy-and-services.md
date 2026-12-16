@@ -102,7 +102,10 @@ Il cambio di canale non elimina le condizioni delle API.
   la presenza del logo non certifica diritti su tutto il contenuto.
   [FAQ ufficiale](https://developer.themoviedb.org/docs/faq).
 - **RAWG:** rimossi su richiesta i pulsanti con logo aggiunti a ricerca e pagine
-  giochi; restano i crediti nelle informazioni privacy e il testo/link nel dettaglio gioco. La pagina
+  giochi; restano i crediti nelle informazioni privacy e il testo/link nel dettaglio gioco.
+  Dal 16 dicembre 2026, su richiesta del proprietario, l'intestazione di Cerca
+  mostra le fonti dati TMDB, RAWG e AniList (non interattive; RAWG e AniList come
+  marchi testuali, non come loghi ufficiali). La pagina
   ufficiale ha indicazioni commerciali non uniformi tra prezzi e Terms: il
   proprietario deve confermare piano e condizioni effettive, senza dedurre una
   licenza dal possesso di una chiave personale. Nessuna redistribuzione di

@@ -1,15 +1,18 @@
 import '../../sync/presentation/sync_status_action.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants.dart';
 import '../../../core/paged_search.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_search_field.dart';
+import '../../../core/widgets/library_tabs.dart';
 import '../../../core/widgets/paged_list_footer.dart';
+import '../../../core/widgets/section_header_title.dart';
 import '../../games/data/models/rawg_game.dart';
 import '../../games/providers/games_providers.dart';
 import '../../movies/data/models/tmdb_movie.dart';
@@ -20,6 +23,7 @@ import '../providers/search_providers.dart';
 import 'discover_view.dart';
 import 'widgets/search_result_tile.dart';
 import 'widgets/search_error_message.dart';
+import 'widgets/search_status.dart';
 
 // Filtro attivo
 
@@ -64,8 +68,17 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends State<SearchScreen>
+    with SingleTickerProviderStateMixin {
+  static const _filters = [
+    (type: _SearchFilter.all, label: 'Tutti'),
+    (type: _SearchFilter.series, label: 'Serie TV'),
+    (type: _SearchFilter.movie, label: 'Film'),
+    if (kEnableGames) (type: _SearchFilter.game, label: 'Giochi'),
+  ];
+
   final _controller = TextEditingController();
+  late final TabController _tabs;
   Timer? _debounce;
   String _query = '';
   late _SearchFilter _filter;
@@ -74,25 +87,41 @@ class _SearchScreenState extends State<SearchScreen> {
   void initState() {
     super.initState();
     _filter = _parseFilter(widget.initialFilter);
+    _tabs = TabController(
+        length: _filters.length, initialIndex: _indexOf(_filter), vsync: this)
+      ..addListener(_onTab);
+  }
+
+  int _indexOf(_SearchFilter f) =>
+      math.max(0, _filters.indexWhere((d) => d.type == f));
+
+  void _onTab() {
+    final f = _filters[_tabs.index].type;
+    if (f != _filter) setState(() => _filter = f);
+  }
+
+  void _select(_SearchFilter f) {
+    setState(() => _filter = f);
+    _tabs.animateTo(_indexOf(f));
   }
 
   @override
   void didUpdateWidget(SearchScreen old) {
     super.didUpdateWidget(old);
     if (widget.initialFilter != old.initialFilter) {
-      setState(() => _filter = _parseFilter(widget.initialFilter));
+      _select(_parseFilter(widget.initialFilter));
     }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _tabs.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   void _onChanged(String value) {
-    setState(() {}); // aggiorna il pulsante clear in tempo reale
     _debounce?.cancel();
     final trimmed = value.trim();
     if (trimmed.length < 2) {
@@ -127,67 +156,66 @@ class _SearchScreenState extends State<SearchScreen> {
     final compact = MediaQuery.sizeOf(context).height -
             MediaQuery.viewInsetsOf(context).bottom <
         450;
+    final field = AppSearchField(
+      controller: _controller,
+      hint: 'Cerca serie TV, film e giochi...',
+      onChanged: _onChanged,
+      onSubmitted: (v) {
+        _debounce?.cancel();
+        setState(() => _query = v.trim());
+      },
+      onClear: _onClear,
+    );
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             if (!compact)
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 16, 4),
+                padding: const EdgeInsets.fromLTRB(4, 8, 16, 4),
                 child: Row(children: [
                   IconButton(
                     tooltip: 'Indietro',
-                    icon: const Icon(Icons.arrow_back,
+                    icon: const Icon(Icons.arrow_back_rounded,
                         color: AppColors.textPrimary),
                     onPressed: _back,
                   ),
+                  const SizedBox(width: 2),
                   Expanded(
-                      child: Text('Ricerca',
-                          style: Theme.of(context).textTheme.headlineSmall)),
+                    child: Semantics(
+                      header: true,
+                      child: const SectionHeaderTitle(
+                          icon: Icons.search_rounded, title: 'Ricerca'),
+                    ),
+                  ),
                   const SyncStatusAction(),
-                  SvgPicture.asset('assets/images/tmdb_logo.svg',
-                      width: 86, semanticsLabel: 'TMDB'),
+                  const SizedBox(width: 8),
+                  const SearchDataSources(),
                 ]),
               ),
-
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Row(children: [
-                if (compact) ...[
-                  BackButton(onPressed: _back),
-                  const SyncStatusAction()
-                ],
-                Expanded(
-                    child: _SearchBar(
-                  controller: _controller,
-                  onChanged: _onChanged,
-                  onSubmitted: (v) {
-                    _debounce?.cancel();
-                    setState(() => _query = v.trim());
-                  },
-                  onClear: _onClear,
-                ))
-              ]),
+              padding: EdgeInsets.fromLTRB(16, compact ? 6 : 8, 16, 0),
+              child: compact
+                  ? Row(children: [
+                      BackButton(onPressed: _back),
+                      const SyncStatusAction(),
+                      Expanded(child: field),
+                    ])
+                  : field,
             ),
-
-            // Badge filtro
             Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: _FilterBadges(
-                active: _filter,
-                onSelect: (f) => setState(() => _filter = f),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: LibraryTabs(
+                controller: _tabs,
+                labels: [for (final f in _filters) f.label],
               ),
             ),
-
-            // Contenuto
             Expanded(
               child: _query.isEmpty
                   ? DiscoverView(
                       type: _filter.resultType,
-                      onSeeAll: (type) =>
-                          setState(() => _filter = _SearchFilter.of(type)),
+                      onSeeAll: (type) => _select(_SearchFilter.of(type)),
                     )
                   : _Results(query: _query, filter: _filter),
             ),
@@ -195,121 +223,6 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
     );
-  }
-}
-
-// Barra di ricerca
-
-class _SearchBar extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;
-
-  const _SearchBar({
-    required this.controller,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-        controller: controller,
-        autofocus: true,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search_rounded),
-            hintText: 'Cerca serie TV, film e giochi...',
-            suffixIcon: ValueListenableBuilder(
-                valueListenable: controller,
-                builder: (_, value, child) => value.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        tooltip: 'Cancella',
-                        icon: const Icon(Icons.cancel_outlined),
-                        onPressed: onClear))));
-  }
-}
-
-// Badge filtro
-
-typedef _FilterDef = ({_SearchFilter type, String label});
-
-class _FilterBadges extends StatelessWidget {
-  final _SearchFilter active;
-  final ValueChanged<_SearchFilter> onSelect;
-
-  const _FilterBadges({required this.active, required this.onSelect});
-
-  static const List<_FilterDef> _filters = [
-    (type: _SearchFilter.all, label: 'Tutti'),
-    (type: _SearchFilter.series, label: 'Serie TV'),
-    (type: _SearchFilter.movie, label: 'Film'),
-    if (kEnableGames) (type: _SearchFilter.game, label: 'Giochi'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: DecoratedBox(
-            decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.divider),
-                borderRadius: BorderRadius.circular(32)),
-            child: LayoutBuilder(builder: (context, box) {
-              final scroll =
-                  MediaQuery.textScalerOf(context).scale(80) * _filters.length >
-                      box.maxWidth;
-              final buttons = [
-                for (final f in _filters)
-                  _FilterBadge(
-                      label: f.label,
-                      active: active == f.type,
-                      onTap: () => onSelect(f.type))
-              ];
-              return Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: scroll
-                      ? SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(children: buttons))
-                      : Row(children: [
-                          for (final b in buttons) Expanded(child: b)
-                        ]));
-            })));
-  }
-}
-
-class _FilterBadge extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _FilterBadge({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-        selected: active,
-        child: TextButton(
-            style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                backgroundColor:
-                    active ? AppColors.selected : Colors.transparent,
-                foregroundColor: active ? AppColors.highlight : AppColors.muted,
-                textStyle:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-            onPressed: onTap,
-            child: Text(label)));
   }
 }
 
@@ -347,8 +260,7 @@ class _Results extends ConsumerWidget {
     };
 
     if (isFullLoading) {
-      return const Center(
-          child: CircularProgressIndicator(color: AppColors.accent));
+      return const Center(child: CircularProgressIndicator());
     }
 
     final anyLoading = switch (filter) {
@@ -359,7 +271,7 @@ class _Results extends ConsumerWidget {
         showsAsync.isLoading || moviesAsync.isLoading || gamesAsync.isLoading,
     };
 
-    // Con "Tutti" ogni tipo resta alla prima pagina (20 risultati), cosÃ¬ uno
+    // Con "Tutti" ogni tipo resta alla prima pagina (20 risultati), così uno
     // non sommerge gli altri; con un filtro la lista scorre e carica le
     // pagine successive.
     final single = filter != _SearchFilter.all;
@@ -395,69 +307,42 @@ class _Results extends ConsumerWidget {
     ];
 
     if (results.isEmpty && !anyLoading) {
-      // Una ricerca fallita non Ã¨ "nessun risultato": prima il messaggio
+      // Una ricerca fallita non è "nessun risultato": prima il messaggio
       // mostrava lo stesso testo e nascondeva l'errore.
       final failed = [
         if (showShows) showsAsync,
         if (showMovies) moviesAsync,
         if (showGames) gamesAsync,
       ].where((a) => a.hasError);
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (failed.isNotEmpty) ...[
-                const Text(
-                  'Ricerca non riuscita',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  searchErrorMessage(failed.first.error!),
-                  textAlign: TextAlign.center,
-                  style:
-                      const TextStyle(color: AppColors.failure, fontSize: 14),
-                ),
-                TextButton(
-                  onPressed: () {
-                    if (showShows && showsAsync.hasError) {
-                      ref.invalidate(showSearchProvider(query));
-                    }
-                    if (showMovies && moviesAsync.hasError) {
-                      ref.invalidate(movieSearchProvider(query));
-                    }
-                    if (showGames && gamesAsync.hasError) {
-                      ref.invalidate(gameSearchProvider(query));
-                    }
-                  },
-                  child: const Text('Riprova'),
-                ),
-              ] else ...[
-                const Text(
-                  'Nessun risultato',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Nessun contenuto trovato per "$query"',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 14),
-                ),
-              ],
-            ],
-          ),
-        ),
+      if (failed.isNotEmpty) {
+        return SearchStatusMessage(
+          icon: Icons.wifi_off_rounded,
+          title: 'Ricerca non riuscita',
+          message: searchErrorMessage(failed.first.error!),
+          error: true,
+          onRetry: () {
+            if (showShows && showsAsync.hasError) {
+              ref.invalidate(showSearchProvider(query));
+            }
+            if (showMovies && moviesAsync.hasError) {
+              ref.invalidate(movieSearchProvider(query));
+            }
+            if (showGames && gamesAsync.hasError) {
+              ref.invalidate(gameSearchProvider(query));
+            }
+          },
+        );
+      }
+      final noun = switch (filter) {
+        _SearchFilter.series => 'Nessuna serie trovata',
+        _SearchFilter.movie => 'Nessun film trovato',
+        _SearchFilter.game => 'Nessun gioco trovato',
+        _SearchFilter.all => 'Nessun contenuto trovato',
+      };
+      return SearchStatusMessage(
+        icon: Icons.search_off_rounded,
+        title: 'Nessun risultato',
+        message: '$noun per "$query"',
       );
     }
 
@@ -468,22 +353,22 @@ class _Results extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(
             children: [
               Text(
                 '$count '
                 '${count == 1 ? 'risultato' : 'risultati'}',
                 style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 13),
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600),
               ),
               if (anyLoading) ...[
                 const SizedBox(width: 8),
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 1.5, color: AppColors.textSecondary),
+                const SizedBox.square(
+                  dimension: 12,
+                  child: CircularProgressIndicator(strokeWidth: 1.5),
                 ),
               ],
             ],
@@ -491,11 +376,22 @@ class _Results extends ConsumerWidget {
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(top: 4, bottom: 24),
             itemCount: results.length + (hasFooter ? 1 : 0),
-            itemBuilder: (_, i) => i == results.length
-                ? PagedListFooter(results: paged!, onLoadMore: loadMore!)
-                : SearchResultTile(result: results[i]),
+            itemBuilder: (_, i) {
+              if (i == results.length) {
+                return PagedListFooter(results: paged!, onLoadMore: loadMore!);
+              }
+              final r = results[i];
+              // Con "Tutti" un titolo di sezione all'inizio di ogni tipo
+              final first =
+                  !single && (i == 0 || results[i - 1].type != r.type);
+              return SearchResultTile(
+                key: ValueKey((r.type, r.mediaId)),
+                result: r,
+                section: first ? searchTypeLabel(r.type) : null,
+              );
+            },
           ),
         ),
       ],

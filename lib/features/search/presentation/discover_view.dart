@@ -1,4 +1,5 @@
-import '../../../core/widgets/library_filter.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +19,7 @@ import '../providers/discover_providers.dart';
 import '../providers/search_providers.dart';
 import 'widgets/search_result_tile.dart';
 import 'widgets/search_error_message.dart';
+import 'widgets/search_status.dart';
 
 /// Elementi per riga con il filtro "Tutti": una pagina TMDB.
 const _rowCap = 20;
@@ -44,13 +46,24 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
   Widget build(BuildContext context) {
     final type = widget.type;
     if (type == null) {
-      return ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 24),
-        children: [
-          for (final t in SearchResultType.values)
-            if (t != SearchResultType.game || kEnableGames)
-              _DiscoverRow(type: t, onSeeAll: () => widget.onSeeAll(t)),
-        ],
+      final types = [
+        for (final t in SearchResultType.values)
+          if (t != SearchResultType.game || kEnableGames) t,
+      ];
+      // Le righe si dividono l'altezza disponibile, così con schermi comuni
+      // si vedono tutte senza scorrere; su schermi bassi la lista scorre.
+      return LayoutBuilder(
+        builder: (context, box) => ListView(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          children: [
+            for (final t in types)
+              _DiscoverRow(
+                type: t,
+                height: (box.maxHeight - 24) / types.length,
+                onSeeAll: () => widget.onSeeAll(t),
+              ),
+          ],
+        ),
       );
     }
 
@@ -59,6 +72,7 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
     final list = _chosen[type] ??
         (hasSeeds ? DiscoverList.forYou : DiscoverList.trending);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ListChips(
           active: list,
@@ -168,27 +182,33 @@ _Feed _watchFeed(WidgetRef ref, SearchResultType type, DiscoverList list) {
   }
 }
 
-String _typeLabel(SearchResultType type) => switch (type) {
-      SearchResultType.series => 'Serie TV',
-      SearchResultType.movie => 'Film',
-      SearchResultType.game => 'Giochi',
-    };
-
 // ── "Tutti": una riga orizzontale per tipo ────────────────────────────────────
 
 class _DiscoverRow extends ConsumerWidget {
   final SearchResultType type;
+
+  /// Altezza a disposizione della riga, intestazione compresa.
+  final double height;
   final VoidCallback onSeeAll;
 
-  const _DiscoverRow({required this.type, required this.onSeeAll});
+  const _DiscoverRow(
+      {required this.type, required this.height, required this.onSeeAll});
+
+  /// Titolo e anno sotto la copertina, spazi compresi.
+  static double textHeight(TextScaler scale) =>
+      scale.scale(15 * 1.25 + 13 * 1.4) + 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scale = MediaQuery.textScalerOf(context);
     final posterWidth =
-        ((MediaQuery.sizeOf(context).width - 52) / 3).clamp(100.0, 170.0);
-    final posterHeight = posterWidth * .85;
-    final rowHeight =
-        posterHeight + MediaQuery.textScalerOf(context).scale(50) + 8;
+        ((MediaQuery.sizeOf(context).width - 56) / 3).clamp(100.0, 170.0);
+    final header = math.max(48.0, scale.scale(21 * 1.3)) + 4;
+    // La copertina si adatta allo spazio, entro un minimo leggibile
+    final posterHeight = (height - header - textHeight(scale) - 8)
+        .clamp(64.0, posterWidth * .85)
+        .toDouble();
+    final rowHeight = posterHeight + textHeight(scale);
     final hasSeeds = _watchHasSeeds(ref, type);
 
     // "Per te" se ci sono semi; se non dà niente (consigli tutti già
@@ -212,7 +232,7 @@ class _DiscoverRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         physics: const NeverScrollableScrollPhysics(),
         itemCount: 5,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, __) => Align(
           alignment: Alignment.topCenter,
           child: Container(
@@ -220,26 +240,24 @@ class _DiscoverRow extends ConsumerWidget {
             height: posterHeight,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadii.image),
             ),
           ),
         ),
       );
     } else if (feed.async.hasError && items.isEmpty) {
-      body = _ErrorMessage(error: feed.async.error!, onRetry: feed.retry);
+      body = SearchRowMessage(
+          message: searchErrorMessage(feed.async.error!),
+          error: true,
+          onRetry: feed.retry);
     } else if (items.isEmpty) {
-      body = const Center(
-        child: Text(
-          'Niente da mostrare per ora',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-        ),
-      );
+      body = const SearchRowMessage(message: 'Niente da mostrare per ora');
     } else {
       body = ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: items.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) => i == items.length
             ? _SeeAllCard(
                 width: posterWidth,
@@ -256,26 +274,28 @@ class _DiscoverRow extends ConsumerWidget {
 
     final suffix = list == DiscoverList.forYou ? 'per te' : 'di tendenza';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 4, 2),
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    '${_typeLabel(type)} $suffix',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      '${searchTypeLabel(type)} $suffix',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                 ),
                 IconButton(
                     tooltip: 'Vedi tutti',
+                    color: AppColors.textSecondary,
                     onPressed: onSeeAll,
                     icon: const Icon(Icons.chevron_right_rounded)),
               ],
@@ -301,8 +321,9 @@ class _PosterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: () => openSearchResult(context, result),
+      borderRadius: BorderRadius.circular(AppRadii.image),
       child: SizedBox(
         width: width,
         child: Column(
@@ -313,27 +334,28 @@ class _PosterCard extends StatelessWidget {
               type: result.type,
               width: width,
               height: height,
-              borderRadius: 14,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               result.title,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                height: 1.2,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
               ),
             ),
-            if (result.subtitle?.isNotEmpty == true)
+            if (result.subtitle?.isNotEmpty == true) ...[
+              const SizedBox(height: 2),
               Text(
                 result.subtitle!,
                 maxLines: 1,
                 style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 11),
+                    color: AppColors.textSecondary, fontSize: 13, height: 1.4),
               ),
+            ],
           ],
         ),
       ),
@@ -356,20 +378,47 @@ class _SeeAllCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.topCenter,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.divider),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.image),
+          side: const BorderSide(color: AppColors.divider),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Semantics(
+              button: true,
+              label: 'Vedi tutti',
+              excludeSemantics: true,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundColor: AppColors.selected,
+                        child: Icon(Icons.arrow_forward_rounded,
+                            color: AppColors.highlight),
+                      ),
+                      SizedBox(height: 8),
+                      Text('Vedi tutti',
+                          style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: const Center(
-              child: Icon(Icons.arrow_forward,
-                  semanticLabel: "Vedi tutti", color: AppColors.accent)),
         ),
       ),
     );
@@ -378,28 +427,118 @@ class _SeeAllCard extends StatelessWidget {
 
 // ── Filtro singolo: chip + lista verticale ────────────────────────────────────
 
+/// Schede testuali con icona; quella attiva è arancione e sottolineata.
 class _ListChips extends StatelessWidget {
   final DiscoverList active;
   final ValueChanged<DiscoverList> onSelect;
 
   const _ListChips({required this.active, required this.onSelect});
 
+  static IconData _icon(DiscoverList l) => switch (l) {
+        DiscoverList.forYou => Icons.auto_awesome_outlined,
+        DiscoverList.trending => Icons.local_fire_department_outlined,
+        DiscoverList.topRated => Icons.star_rounded,
+      };
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(
-        children: [
-          for (final l in DiscoverList.values)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: LibraryFilter(
-                  label: l.label,
-                  isSelected: l == active,
-                  onTap: () => onSelect(l)),
+    final tabs = [
+      for (final l in DiscoverList.values)
+        _ListTab(
+          label: l.label,
+          icon: _icon(l),
+          selected: l == active,
+          onTap: () => onSelect(l),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      child: LayoutBuilder(builder: (context, box) {
+        // Schede distribuite su tutta la riga; se il testo ingrandito non
+        // ci sta, la riga scorre invece di rimpicciolire il carattere.
+        final scale = MediaQuery.textScalerOf(context);
+        var needed = 0.0;
+        for (final l in DiscoverList.values) {
+          final p = TextPainter(
+              text: TextSpan(text: l.label, style: _ListTab.style),
+              textScaler: scale,
+              textDirection: Directionality.of(context))
+            ..layout();
+          needed += p.width + 18 + 6 + 2 * _ListTab.padding;
+          p.dispose();
+        }
+        if (needed > box.maxWidth) {
+          return SingleChildScrollView(
+              scrollDirection: Axis.horizontal, child: Row(children: tabs));
+        }
+        return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround, children: tabs);
+      }),
+    );
+  }
+}
+
+class _ListTab extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ListTab({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  static const padding = 10.0;
+  static const style =
+      TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w700);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.highlight : AppColors.muted;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: padding),
+            child: Center(
+              widthFactor: 1,
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 10),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(icon, size: 18, color: color),
+                      const SizedBox(width: 6),
+                      Text(label, style: style.copyWith(color: color)),
+                    ]),
+                    const SizedBox(height: 8),
+                    AnimatedContainer(
+                      duration: reduce
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.accent : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -430,35 +569,38 @@ class _DiscoverList extends ConsumerWidget {
 
     if (paged == null || (feed.async.isLoading && feed.items.isEmpty)) {
       if (feed.async.hasError) {
-        return _ErrorMessage(error: feed.async.error!, onRetry: feed.retry);
+        return SearchStatusMessage(
+          icon: Icons.wifi_off_rounded,
+          title: 'Caricamento non riuscito',
+          message: searchErrorMessage(feed.async.error!),
+          error: true,
+          onRetry: feed.retry,
+        );
       }
       return const _Spinner();
     }
 
     final hasFooter = paged.hasMore || paged.loadMoreFailed;
     if (feed.items.isEmpty && !hasFooter) {
-      final message = list == DiscoverList.forYou && !hasSeeds
-          ? 'Segui o completa qualche $_noun e qui troverai dei consigli'
-          : 'Niente da mostrare per ora';
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style:
-                const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-          ),
-        ),
+      final noSeeds = list == DiscoverList.forYou && !hasSeeds;
+      return SearchStatusMessage(
+        icon: noSeeds ? Icons.auto_awesome_outlined : Icons.explore_outlined,
+        title: noSeeds ? 'Ancora nessun consiglio' : 'Niente da mostrare',
+        message: noSeeds
+            ? 'Segui o completa qualche $_noun e qui troverai dei consigli'
+            : 'Prova un\'altra lista o torna più tardi',
       );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 24),
+      padding: const EdgeInsets.only(bottom: 24),
       itemCount: feed.items.length + (hasFooter ? 1 : 0),
       itemBuilder: (_, i) => i == feed.items.length
           ? PagedListFooter(results: paged, onLoadMore: feed.loadMore)
-          : SearchResultTile(result: feed.items[i]),
+          : SearchResultTile(
+              key: ValueKey(feed.items[i].mediaId),
+              result: feed.items[i],
+            ),
     );
   }
 }
@@ -470,41 +612,5 @@ class _Spinner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator(color: AppColors.accent));
-}
-
-class _ErrorMessage extends StatelessWidget {
-  final Object error;
-  final VoidCallback onRetry;
-
-  const _ErrorMessage({required this.error, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              searchErrorMessage(error),
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.failure, fontSize: 13),
-            ),
-            TextButton(
-              onPressed: onRetry,
-              child: const Text(
-                'Riprova',
-                style: TextStyle(
-                    color: AppColors.accent, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      const Center(child: CircularProgressIndicator());
 }

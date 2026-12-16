@@ -1,5 +1,7 @@
 import '../../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/library_media_card.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -17,105 +19,42 @@ void openSearchResult(BuildContext context, SearchResult result) {
   }
 }
 
+/// Nome del tipo usato in sezioni e badge.
+String searchTypeLabel(SearchResultType type) => switch (type) {
+      SearchResultType.series => 'Serie TV',
+      SearchResultType.movie => 'Film',
+      SearchResultType.game => 'Giochi',
+    };
+
 // ── Tile singolo risultato ────────────────────────────────────────────────────
 
+/// Riga di un risultato con la stessa forma delle righe di libreria.
 class SearchResultTile extends StatelessWidget {
   final SearchResult result;
-  const SearchResultTile({super.key, required this.result});
+
+  /// Titolo di sezione sopra la riga (prima riga di un tipo con "Tutti").
+  final String? section;
+
+  const SearchResultTile({super.key, required this.result, this.section});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: InkWell(
-        onTap: () => openSearchResult(context, result),
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SearchResultThumbnail(
-                url: result.imageUrl,
-                type: result.type,
-                width: 64,
-                height: 96,
-                borderRadius: 12,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      result.title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    if (result.subtitle?.isNotEmpty == true) ...[
-                      Text(
-                        result.subtitle!,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 14),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    _TypeBadge(type: result.type),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
-        ),
+    final size = LibraryMediaCard.thumbnailSize(context);
+    final year = result.subtitle;
+    return LibraryMediaCard(
+      title: result.title,
+      section: section,
+      onTap: () => openSearchResult(context, result),
+      thumbnail: SearchResultThumbnail(
+        url: result.imageUrl,
+        type: result.type,
+        width: size.width,
+        height: size.height,
+        borderRadius: 0,
       ),
-    );
-  }
-}
-
-// ── Badge tipo ────────────────────────────────────────────────────────────────
-
-class _TypeBadge extends StatelessWidget {
-  final SearchResultType type;
-  const _TypeBadge({required this.type});
-
-  String get _label => switch (type) {
-        SearchResultType.series => 'Serie TV',
-        SearchResultType.movie => 'Film',
-        SearchResultType.game => 'Gioco',
-      };
-
-  static const _color = AppColors.highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: _color.withAlpha(30),
-        border: Border.all(color: _color.withAlpha(120)),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Text(
-        _label,
-        style: const TextStyle(
-          color: _color,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.3,
-        ),
-      ),
+      details: year?.isNotEmpty == true
+          ? Align(alignment: Alignment.topLeft, child: MediaBadge(year!))
+          : null,
     );
   }
 }
@@ -137,13 +76,13 @@ class SearchResultThumbnail extends StatelessWidget {
     required this.type,
     required this.width,
     required this.height,
-    this.borderRadius = 8,
+    this.borderRadius = AppRadii.image,
   });
 
   IconData get _fallbackIcon => switch (type) {
-        SearchResultType.series => Icons.tv,
-        SearchResultType.movie => Icons.movie,
-        SearchResultType.game => Icons.videogame_asset,
+        SearchResultType.series => Icons.live_tv_outlined,
+        SearchResultType.movie => Icons.movie_outlined,
+        SearchResultType.game => Icons.videogame_asset_outlined,
       };
 
   @override
@@ -151,7 +90,9 @@ class SearchResultThumbnail extends StatelessWidget {
     final fallback = ColoredBox(
       color: AppColors.divider,
       child: Center(
-        child: Icon(_fallbackIcon, color: AppColors.textSecondary, size: 20),
+        child: Icon(_fallbackIcon,
+            color: AppColors.textSecondary,
+            size: (width / 4).clamp(20, 32).toDouble()),
       ),
     );
     return ClipRRect(

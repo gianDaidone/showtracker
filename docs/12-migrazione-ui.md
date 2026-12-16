@@ -281,6 +281,12 @@ locali. Chiudere il piano solo dopo aver registrato esiti e limiti residui.
 
 ### Completamento del 16 dicembre 2026
 
+- Cerca ridisegnata: intestazione con icona e fonti dati (logo TMDB e marchi
+  testuali RAWG e AniList), selettore `LibraryTabs`, liste Per te / Di tendenza /
+  Più votati come schede con icona e sottolineatura, risultati sulla riga di
+  `LibraryMediaCard` raggruppati per tipo con «Tutti», stati vuoto ed errore
+  comuni in `search_status.dart`. Verificata su emulatore; test con testo al 130%.
+
 - Dettagli Film e Giochi portati sulla struttura del dettaglio Serie con i
   componenti di `media_detail.dart`. Giochi: fondale dalla copertina, galleria
   dagli screenshot, stato in libreria e rimozione con conferma (prima era
