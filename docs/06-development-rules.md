@@ -125,21 +125,25 @@ salvo istruzioni diverse; non rinominare un branch esistente per uniformarlo.
 
 ## Release APK
 
-1. Incrementare nome versione **e** build number in `pubspec.yaml`.
-2. Compilare con le chiavi applicative appropriate e la stessa firma delle release precedenti.
-3. Verificare la firma: la release richiede `android/key.properties` valido;
+1. Far confermare al proprietario numero versione/build e testo della nota
+   release prima di modificarli o pubblicarli, anche se la release è richiesta.
+2. Incrementare nome versione **e** build number in `pubspec.yaml`.
+3. Compilare con le chiavi applicative scelte e la stessa firma delle release precedenti.
+4. Verificare la firma: la release richiede `android/key.properties` valido;
    non esiste un fallback alla chiave debug.
-4. Verificare prima su dispositivo isolato i flussi della [checklist GitHub](github-release-checklist.md).
-5. Soltanto dopo richiesta esplicita creare la release GitHub non draft/non prerelease,
-   con tag parsabile e asset `.apk` verificato.
+5. Verificare prima su dispositivo isolato i flussi della [checklist GitHub](github-release-checklist.md).
+6. Soltanto dopo richiesta esplicita creare la release GitHub non draft/non prerelease,
+   con tag parsabile e asset `.apk` verificato, via `gh release create`.
 
 ```powershell
-flutter build apk --release --dart-define-from-file=dart_defines/release.json
+flutter build apk --release --dart-define-from-file=dart_defines/dev.json
 ```
 
-Output: `build/app/outputs/flutter-apk/app-release.apk`.
-Preparare release.json dall’esempio senza sovrascrivere configurazioni locali.
-Comandi e gate autorevoli: [checklist GitHub](github-release-checklist.md);
+Output: `build/app/outputs/flutter-apk/app-release.apk`. Le release pubblicate
+finora usano dev.json; un release.json separato, preparato dall'esempio senza
+sovrascrivere configurazioni locali, resta possibile.
+Procedura completa da terminale, comandi e gate autorevoli:
+[checklist GitHub](github-release-checklist.md#pubblicazione-da-terminale);
 Controlli APK/Manifest/firma tramite tool/verify_apk.py e apksigner; nessuna selezione di canale.
 Non installare o disinstallare test runner sull'app personale; un DB in memoria
 non isola il ciclo di installazione Android.

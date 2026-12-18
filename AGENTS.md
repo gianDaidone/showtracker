@@ -54,6 +54,9 @@ sul dispositivo per sync LAN. Codice feature-first in `lib/features/`;
 - Hydration film/giochi preserva dati personali e timestamp; arrestare client
   obsoleti al cambio credenziali, non ricreare record rimossi.
 - Controllo aggiornamenti soltanto su tap, mai all'avvio/in background.
+- Release GitHub: proporre e far confermare numero versione/build e nota release
+  prima di modificarli o pubblicare, anche se la release è già richiesta.
+  Procedura: [checklist](docs/github-release-checklist.md#pubblicazione-da-terminale).
 - Mantenere patch locale home_widget: [third_party/README.md](third_party/README.md).
 - Usare `debugPrint`, non `print`; `scratch*.dart` e `db.sqlite` sono artefatti locali.
 - Test su DB in memoria e confini simulati; non installare/disinstallare runner
