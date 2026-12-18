@@ -1,17 +1,18 @@
-import '../../../core/widgets/library_filter.dart';
-import '../../sync/presentation/sync_status_action.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
-import '../providers/games_providers.dart';
+import '../../../core/widgets/library_collection.dart';
+import '../../../core/widgets/media_image.dart';
+import '../../../core/widgets/status_message.dart';
+import '../../sync/presentation/sync_status_action.dart';
 import '../../sync/providers/metadata_recovery_provider.dart';
+import '../providers/games_providers.dart';
 
 List<String> _decodePlatforms(String? json) {
   if (json == null) return [];
@@ -30,10 +31,11 @@ class GamesListScreen extends ConsumerStatefulWidget {
 }
 
 class _GamesListScreenState extends ConsumerState<GamesListScreen> {
-  bool _isSearching = false;
-  final _controller = TextEditingController();
-  String _query = '';
-  MediaStatus? _selectedStatus;
+  static const _statuses = <LibraryStatusSpec>[
+    (status: MediaStatus.planToWatch, label: 'Backlog'),
+    (status: MediaStatus.completed, label: 'Giocati'),
+    (status: MediaStatus.dropped, label: 'Abbandonati'),
+  ];
 
   @override
   void initState() {
@@ -46,304 +48,93 @@ class _GamesListScreenState extends ConsumerState<GamesListScreen> {
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _startSearch() => setState(() => _isSearching = true);
-
-  void _stopSearch() => setState(() {
-        _isSearching = false;
-        _query = '';
-        _controller.clear();
-      });
-
-  @override
   Widget build(BuildContext context) {
-    final gamesAsync = ref.watch(trackedGamesProvider);
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        title: _isSearching
-            ? TextField(
-                controller: _controller,
-                autofocus: true,
-                style: const TextStyle(color: AppColors.textPrimary),
-                cursorColor: AppColors.accent,
-                decoration: const InputDecoration(
-                  hintText: 'Filtra i tuoi giochi…',
-                  hintStyle: TextStyle(color: AppColors.textSecondary),
-                  border: InputBorder.none,
-                ),
-                onChanged: (v) => setState(() => _query = v.trim()),
-              )
-            : const Text(
-                'I miei giochi',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-        actions: [
-          const SyncStatusAction(),
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textPrimary),
-              tooltip: 'Annulla',
-              onPressed: _stopSearch,
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.search, color: AppColors.textPrimary),
-              tooltip: 'Filtra giochi',
-              onPressed: _startSearch,
-            ),
-        ],
-      ),
-      body: gamesAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Caricamento non riuscito. Controlla la connessione e riprova.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.failure),
-            ),
-          ),
-        ),
-        data: (games) {
-          if (games.isEmpty) return const _EmptyState();
-
-          var filtered = games;
-          if (_selectedStatus != null) {
-            filtered =
-                filtered.where((g) => g.status == _selectedStatus).toList();
-          }
-          if (_query.isNotEmpty) {
-            filtered = filtered
-                .where(
-                    (g) => g.title.toLowerCase().contains(_query.toLowerCase()))
-                .toList();
-          }
-
-          final list = filtered.isEmpty
-              ? _NoResults(query: _query)
-              : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => _GameCard(
-                    key: ValueKey(filtered[i].id),
-                    game: filtered[i],
-                  ),
-                );
-
-          return Column(
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  children: [
-                    LibraryFilter(
-                      label: 'Tutti',
-                      isSelected: _selectedStatus == null,
-                      onTap: () => setState(() => _selectedStatus = null),
-                    ),
-                    ...[
-                      MediaStatus.planToWatch,
-                      MediaStatus.completed,
-                      MediaStatus.dropped,
-                    ].map((status) => Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: LibraryFilter(
-                            label: status.gameLabel,
-                            isSelected: _selectedStatus == status,
-                            onTap: () =>
-                                setState(() => _selectedStatus = status),
-                          ),
-                        )),
-                  ],
-                ),
-              ),
-              Expanded(child: list),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── Nessun risultato ──────────────────────────────────────────────────────────
-
-class _NoResults extends StatelessWidget {
-  final String query;
-  const _NoResults({required this.query});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off,
-                size: 56, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            Text(
-              query.isNotEmpty
-                  ? 'Nessun gioco trovato\nper "$query"'
-                  : 'Nessun gioco in questo stato',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Card ──────────────────────────────────────────────────────────────────────
-
-class _GameCard extends StatelessWidget {
-  final TrackedGame game;
-  const _GameCard({super.key, required this.game});
-
-  @override
-  Widget build(BuildContext context) {
-    final platforms = _decodePlatforms(game.platforms);
-    final platformLabel = platforms.take(2).join(' · ');
-
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: InkWell(
+    return LibraryCollectionScreen<TrackedGame>(
+      icon: Icons.videogame_asset_outlined,
+      title: 'I miei giochi',
+      searchHint: 'Filtra i tuoi giochi…',
+      allLabel: 'Tutti',
+      allNoun: 'tutti i giochi',
+      statuses: _statuses,
+      labelOf: (s) => s.gameLabel,
+      items: ref.watch(trackedGamesProvider),
+      statusOf: (g) => g.status,
+      titleOf: (g) => g.title,
+      keyOf: (g) => g.id,
+      fallbackRoute: '/games',
+      headerAction: const SyncStatusAction(),
+      posterBuilder: (context, game, size) => LibraryPosterCard(
+        size: size,
+        title: game.title,
+        subtitle: _details(game),
         onTap: () => context.push('/games/detail/${game.rawgId}'),
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _Cover(url: game.coverUrl),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      game.title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    _StatusChip(game: game),
-                    if (platformLabel.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        platformLabel,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
+        thumbnail: _thumbnail(game),
+      ),
+      rowBuilder: (context, game) => LibraryListRow(
+        title: game.title,
+        // Nella lista il voto ha una riga sua, sotto le console.
+        subtitle: _platforms(game),
+        footer: game.status == MediaStatus.completed
+            ? _UserRating(rating: game.userRating)
+            : null,
+        onTap: () => context.push('/games/detail/${game.rawgId}'),
+        thumbnail: _thumbnail(game),
+      ),
+      empty: StatusMessage(
+        icon: Icons.videogame_asset_outlined,
+        title: 'Nessun gioco aggiunto',
+        message: 'Cerca un gioco e aggiungilo al backlog.',
+        action: FilledButton.icon(
+          onPressed: () => context.go('/search?filter=game'),
+          icon: const Icon(Icons.search_rounded),
+          label: const Text('Cerca un gioco'),
         ),
       ),
     );
   }
 }
 
-// ── Status chip con valutazione integrata ─────────────────────────────────────
+/// Voto personale e al massimo due piattaforme.
+String? _details(TrackedGame game) {
+  final parts = [
+    if (game.userRating != null) '★ ${formatLibraryRating(game.userRating!)}',
+    ..._decodePlatforms(game.platforms).take(2),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
-class _StatusChip extends StatelessWidget {
-  final TrackedGame game;
-  const _StatusChip({required this.game});
+String? _platforms(TrackedGame game) {
+  final platforms = _decodePlatforms(game.platforms).take(2);
+  return platforms.isEmpty ? null : platforms.join(' · ');
+}
 
-  static const _statusColors = {
-    MediaStatus.completed: AppColors.success,
-    MediaStatus.dropped: AppColors.failure,
-    MediaStatus.planToWatch: AppColors.muted,
-  };
+/// Voto assegnato ai giochi giocati, oppure «Senza voto».
+class _UserRating extends StatelessWidget {
+  const _UserRating({required this.rating});
+
+  final double? rating;
 
   @override
   Widget build(BuildContext context) {
-    final isPlayed = game.status == MediaStatus.completed;
-    final isDropped = game.status == MediaStatus.dropped;
-    final isUpcoming =
-        game.releaseDate != null && game.releaseDate!.isAfter(DateTime.now());
-
-    final Color color;
-    final String label;
-    final IconData icon;
-
-    if (isPlayed) {
-      color = _statusColors[MediaStatus.completed]!;
-      label = game.userRating != null
-          ? 'Giocato · ★ ${game.userRating!.toStringAsFixed(1)}'
-          : 'Giocato';
-      icon = Icons.check_circle_outline;
-    } else if (isDropped) {
-      color = _statusColors[MediaStatus.dropped]!;
-      label = 'Abbandonato';
-      icon = Icons.flag_outlined;
-    } else if (isUpcoming) {
-      color = AppColors.accent;
-      label = 'In Uscita';
-      icon = Icons.event_outlined;
-    } else {
-      color = _statusColors[MediaStatus.planToWatch]!;
-      label = 'Backlog';
-      icon = Icons.bookmark_outline;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withAlpha(38),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
+    final rating = this.rating;
+    final label =
+        rating == null ? 'Senza voto' : '${formatLibraryRating(rating)}/10';
+    final color = rating == null ? AppColors.textSecondary : AppColors.accent;
+    return Semantics(
+      label: rating == null ? 'Senza voto' : 'Il tuo voto: $label',
+      excludeSemantics: true,
+      child: Row(
         children: [
-          Icon(icon, color: AppColors.textPrimary, size: 12),
+          Icon(rating == null ? Icons.star_border_rounded : Icons.star_rounded,
+              size: 18, color: color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
+          Flexible(
+            child: Text(label,
+                style: TextStyle(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight:
+                        rating == null ? FontWeight.w500 : FontWeight.w700)),
           ),
         ],
       ),
@@ -351,85 +142,14 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-// ── Cover ─────────────────────────────────────────────────────────────────────
-
-class _Cover extends StatelessWidget {
-  final String? url;
-  const _Cover({this.url});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 60,
-        height: 90,
-        child: url != null
-            ? MediaImage(
-                imageUrl: url!,
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: AppColors.divider),
-                errorWidget: (_, __, ___) => const ColoredBox(
-                  color: AppColors.divider,
-                  child: Center(
-                    child: Icon(Icons.videogame_asset,
-                        color: AppColors.textSecondary, size: 24),
-                  ),
-                ),
-              )
-            : const ColoredBox(
-                color: AppColors.divider,
-                child: Center(
-                  child: Icon(Icons.videogame_asset,
-                      color: AppColors.textSecondary, size: 24),
-                ),
-              ),
-      ),
-    );
-  }
-}
-
-// ── Stato vuoto ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.videogame_asset_outlined,
-                size: 64, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            const Text(
-              'Nessun gioco aggiunto',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Usa il tab Cerca per trovare\nun gioco e aggiungerlo.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => context.go('/search?filter=game'),
-              icon: const Icon(Icons.search),
-              label: const Text('Cerca un gioco'),
-              style: FilledButton.styleFrom(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+Widget _thumbnail(TrackedGame game) {
+  final release = game.releaseDate;
+  return LibraryThumbnail(
+    url: game.coverUrl,
+    source: MediaImageSource.generic,
+    fallbackIcon: Icons.videogame_asset_outlined,
+    badge: release != null && release.isAfter(DateTime.now())
+        ? formatLibraryReleaseDate(release)
+        : null,
+  );
 }

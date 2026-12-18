@@ -102,8 +102,16 @@ ShowTrackerApp → MaterialApp.router → GoRouter
   `SeriesSymbol` disegna l'antenna sopra il display centrato sul titolo.
   Il pulsante di ricerca circolare apre il filtro del dominio.
 - `LibraryTabs` sceglie fra segmenti della stessa larghezza e scorrimento
-  orizzontale secondo il testo misurato. `LibraryFilter` gestisce i filtri di
-  librerie, stati e scoperta. La barra della shell lascia spazio alla tastiera.
+  orizzontale secondo il testo misurato. `LibraryFilter` gestisce i selettori
+  di stato dei dettagli. La barra della shell lascia spazio alla tastiera.
+- `LibraryCollectionScreen` (in `library_collection.dart`) è la pagina comune
+  di `/series/list`, `/movies/list` e `/games/list`. Il dominio fornisce stati
+  ed etichette, la copertina e la riga. Il campo filtro è sempre visibile.
+  `LibraryStatusChip` mostra icona e colore di `libraryStatusLook` e il
+  conteggio in una pill. Con «Tutti» ogni stato non vuoto è una
+  `LibraryPosterRow`: copertine 111×94 dp come Cerca Tutti, al massimo 20, poi
+  «Vedi tutti». Con uno stato scelto la lista è verticale con `LibraryListRow`
+  su `LibraryMediaCard`, senza freccia. `StatusMessage` è condiviso con Cerca.
 - `LibraryMediaCard` usa immagini di altezza indipendente dai metadati.
   La panoramica occupa il 58% della larghezza dello schermo in altezza
   (216–290 dp). Le righe usano 108×92 dp, le uscite 88×60 dp. Sotto 360 dp
@@ -116,7 +124,12 @@ ShowTrackerApp → MaterialApp.router → GoRouter
   riceve stato e callback dal dominio. L'azione di riga resta distinta dal tap
   sulla scheda. Conservare il delegate e la chiave passando fra le varianti.
 - Profilo presenta il riepilogo dei domini su uno sfondo locale disegnato
-  da `_Ridges`, oppure il messaggio di libreria vuota. Sync è indipendente.
+  da `_Ridges`, oppure il messaggio di libreria vuota. Righe da 60 dp: su
+  390×844 dp sta in uno schermo senza scorrere, con la versione in fondo.
+  Nessun comando sync nella testata: il trasferimento è la voce del gruppo App.
+- Privacy ha un riepilogo in tre frasi e voci `ExpansionTile` per fonti dati
+  e permessi. Le attribuzioni testuali TMDB e RAWG restano in fondo; il logo
+  TMDB compare in Cerca.
 - `ReleaseTimeline` costruisce le righe lazy per giorno. Ogni dominio
   seleziona i propri elementi e fornisce le chiavi stabili e la card.
 - Componenti riutilizzabili: `lib/core/widgets/` e

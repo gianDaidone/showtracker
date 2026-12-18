@@ -1,16 +1,16 @@
-import '../../../core/widgets/library_filter.dart';
-import '../../sync/presentation/sync_status_action.dart';
 import 'dart:async';
 
-import '../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
-import '../providers/movies_providers.dart';
+import '../../../core/widgets/library_collection.dart';
+import '../../../core/widgets/media_image.dart';
+import '../../../core/widgets/status_message.dart';
+import '../../sync/presentation/sync_status_action.dart';
 import '../../sync/providers/metadata_recovery_provider.dart';
+import '../providers/movies_providers.dart';
 
 class MoviesListScreen extends ConsumerStatefulWidget {
   const MoviesListScreen({super.key});
@@ -20,10 +20,11 @@ class MoviesListScreen extends ConsumerStatefulWidget {
 }
 
 class _MoviesListScreenState extends ConsumerState<MoviesListScreen> {
-  bool _isSearching = false;
-  final _controller = TextEditingController();
-  String _query = '';
-  MediaStatus? _selectedStatus;
+  static const _statuses = <LibraryStatusSpec>[
+    (status: MediaStatus.planToWatch, label: 'Da vedere'),
+    (status: MediaStatus.completed, label: 'Visti'),
+    (status: MediaStatus.dropped, label: 'Abbandonati'),
+  ];
 
   @override
   void initState() {
@@ -36,379 +37,65 @@ class _MoviesListScreenState extends ConsumerState<MoviesListScreen> {
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _startSearch() => setState(() => _isSearching = true);
-
-  void _stopSearch() => setState(() {
-        _isSearching = false;
-        _query = '';
-        _controller.clear();
-      });
-
-  @override
   Widget build(BuildContext context) {
-    final moviesAsync = ref.watch(trackedMoviesProvider);
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        title: _isSearching
-            ? TextField(
-                controller: _controller,
-                autofocus: true,
-                style: const TextStyle(color: AppColors.textPrimary),
-                cursorColor: AppColors.accent,
-                decoration: const InputDecoration(
-                  hintText: 'Filtra i tuoi film…',
-                  hintStyle: TextStyle(color: AppColors.textSecondary),
-                  border: InputBorder.none,
-                ),
-                onChanged: (v) => setState(() => _query = v.trim()),
-              )
-            : const Text(
-                'I miei film',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-        actions: [
-          const SyncStatusAction(),
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textPrimary),
-              tooltip: 'Annulla',
-              onPressed: _stopSearch,
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.search, color: AppColors.textPrimary),
-              tooltip: 'Filtra film',
-              onPressed: _startSearch,
-            ),
-        ],
-      ),
-      body: moviesAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Caricamento non riuscito. Controlla la connessione e riprova.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.failure),
-            ),
-          ),
-        ),
-        data: (movies) {
-          if (movies.isEmpty) return const _EmptyState();
-
-          var filtered = movies;
-          if (_selectedStatus != null) {
-            filtered =
-                filtered.where((m) => m.status == _selectedStatus).toList();
-          }
-          if (_query.isNotEmpty) {
-            filtered = filtered
-                .where(
-                    (m) => m.title.toLowerCase().contains(_query.toLowerCase()))
-                .toList();
-          }
-
-          final list = filtered.isEmpty
-              ? _NoResults(query: _query)
-              : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => _MovieCard(
-                    key: ValueKey(filtered[i].id),
-                    movie: filtered[i],
-                  ),
-                );
-
-          return Column(
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  children: [
-                    LibraryFilter(
-                      label: 'Tutti',
-                      isSelected: _selectedStatus == null,
-                      onTap: () => setState(() => _selectedStatus = null),
-                    ),
-                    ...[
-                      MediaStatus.planToWatch,
-                      MediaStatus.completed,
-                      MediaStatus.dropped,
-                    ].map((status) => Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: LibraryFilter(
-                            label: status.label,
-                            isSelected: _selectedStatus == status,
-                            onTap: () =>
-                                setState(() => _selectedStatus = status),
-                          ),
-                        )),
-                  ],
-                ),
-              ),
-              Expanded(child: list),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── Nessun risultato per il filtro ────────────────────────────────────────────
-
-class _NoResults extends StatelessWidget {
-  final String query;
-  const _NoResults({required this.query});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off,
-                size: 56, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            Text(
-              query.isNotEmpty
-                  ? 'Nessun film trovato\nper "$query"'
-                  : 'Nessun film in questo stato',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Card ──────────────────────────────────────────────────────────────────────
-
-class _MovieCard extends StatelessWidget {
-  final TrackedMovy movie;
-  const _MovieCard({super.key, required this.movie});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: InkWell(
+    return LibraryCollectionScreen<TrackedMovy>(
+      icon: Icons.movie_outlined,
+      title: 'I miei film',
+      searchHint: 'Filtra i tuoi film…',
+      allLabel: 'Tutti',
+      allNoun: 'tutti i film',
+      statuses: _statuses,
+      items: ref.watch(trackedMoviesProvider),
+      statusOf: (m) => m.status,
+      titleOf: (m) => m.title,
+      keyOf: (m) => m.id,
+      fallbackRoute: '/movies',
+      headerAction: const SyncStatusAction(),
+      posterBuilder: (context, movie, size) => LibraryPosterCard(
+        size: size,
+        title: movie.title,
+        subtitle: _details(movie),
         onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _Poster(path: movie.posterPath),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      movie.title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    _StatusChip(status: movie.status),
-                    if (movie.releaseYear != null ||
-                        movie.userRating != null) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          if (movie.releaseYear != null) ...[
-                            Text(
-                              '${movie.releaseYear}',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                          if (movie.releaseYear != null &&
-                              movie.userRating != null)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6),
-                              child: Text('•',
-                                  style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12)),
-                            ),
-                          if (movie.userRating != null) ...[
-                            const Icon(Icons.star,
-                                color: AppColors.accent, size: 14),
-                            const SizedBox(width: 4),
-                            Text(
-                              movie.userRating!.toStringAsFixed(1),
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
+        thumbnail: _thumbnail(movie),
+      ),
+      rowBuilder: (context, movie) => LibraryListRow(
+        title: movie.title,
+        subtitle: _details(movie),
+        onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
+        thumbnail: _thumbnail(movie),
+      ),
+      empty: StatusMessage(
+        icon: Icons.movie_outlined,
+        title: 'Nessun film aggiunto',
+        message: 'Cerca un film e aggiungilo alla libreria.',
+        action: FilledButton.icon(
+          onPressed: () => context.go('/search?filter=movie'),
+          icon: const Icon(Icons.search_rounded),
+          label: const Text('Cerca un film'),
         ),
       ),
     );
   }
 }
 
-class _Poster extends StatelessWidget {
-  final String? path;
-  const _Poster({this.path});
-
-  @override
-  Widget build(BuildContext context) {
-    final url = path != null ? 'https://image.tmdb.org/t/p/w185$path' : null;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 60,
-        height: 90,
-        child: url != null
-            ? MediaImage(
-                source: MediaImageSource.tmdbPoster,
-                imageUrl: url,
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: AppColors.divider),
-                errorWidget: (_, __, ___) => const ColoredBox(
-                  color: AppColors.divider,
-                  child: Center(
-                    child: Icon(Icons.movie,
-                        color: AppColors.textSecondary, size: 28),
-                  ),
-                ),
-              )
-            : const ColoredBox(
-                color: AppColors.divider,
-                child: Center(
-                  child: Icon(Icons.movie,
-                      color: AppColors.textSecondary, size: 28),
-                ),
-              ),
-      ),
-    );
-  }
+String? _details(TrackedMovy movie) {
+  final parts = [
+    if (movie.releaseYear != null) '${movie.releaseYear}',
+    if (movie.userRating != null) '★ ${formatLibraryRating(movie.userRating!)}',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
-class _StatusChip extends StatelessWidget {
-  final MediaStatus status;
-  const _StatusChip({required this.status});
-
-  static const _colors = {
-    MediaStatus.watching: AppColors.highlight,
-    MediaStatus.completed: AppColors.success,
-    MediaStatus.paused: AppColors.highlight,
-    MediaStatus.dropped: AppColors.failure,
-    MediaStatus.planToWatch: AppColors.muted,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _colors[status] ?? AppColors.textSecondary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withAlpha(38),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        status.label,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Stato vuoto ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.movie_outlined,
-                size: 64, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            const Text(
-              'Nessun film aggiunto',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Usa il tab Cerca per trovare\nun film e aggiungerlo.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => context.go('/search?filter=movie'),
-              icon: const Icon(Icons.search),
-              label: const Text('Cerca un film'),
-              style: FilledButton.styleFrom(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+Widget _thumbnail(TrackedMovy movie) {
+  final release = movie.releaseDate;
+  return LibraryThumbnail(
+    url: movie.posterPath == null
+        ? null
+        : 'https://image.tmdb.org/t/p/w185${movie.posterPath}',
+    source: MediaImageSource.tmdbPoster,
+    fallbackIcon: Icons.movie_outlined,
+    badge: release != null && release.isAfter(DateTime.now())
+        ? formatLibraryReleaseDate(release)
+        : null,
+  );
 }

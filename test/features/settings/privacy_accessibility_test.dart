@@ -38,6 +38,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('privacy mostra il dettaglio solo alla voce aperta',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+        retry: noProviderRetry,
+        overrides: [syncControllerProvider.overrideWith(_IdleSync.new)],
+        child: MaterialApp(
+            theme: AppTheme.dark(), home: const PrivacyInfoScreen())));
+    await tester.pumpAndSettle();
+    expect(find.text('Libreria, voti e note restano su questo telefono'),
+        findsOneWidget);
+    expect(find.textContaining('Progressi, voti e note'), findsNothing);
+    await tester.tap(find.text('Film e serie'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Progressi, voti e note'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.textContaining('not endorsed or certified by TMDB'), 300);
+    expect(find.textContaining('not endorsed or certified by TMDB'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chiave nascosta, salvataggio monouso e errore privo di segreti',
       (tester) async {
     final pending = Completer<void>();

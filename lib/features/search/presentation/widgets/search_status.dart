@@ -3,6 +3,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/status_message.dart';
+
+export '../../../../core/widgets/status_message.dart' show StatusMessage;
 
 /// Fonti dei dati di Cerca: logo TMDB e marchi testuali di RAWG e AniList.
 class SearchDataSources extends StatelessWidget {
@@ -58,67 +61,8 @@ class SearchDataSources extends StatelessWidget {
   }
 }
 
-/// Stato a pagina vuota di Cerca: nessun risultato, lista vuota o errore.
-class SearchStatusMessage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? message;
-  final bool error;
-  final VoidCallback? onRetry;
-
-  const SearchStatusMessage({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.message,
-    this.error = false,
-    this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                  color: AppColors.surface, shape: BoxShape.circle),
-              child: Icon(icon,
-                  size: 30,
-                  color: error ? AppColors.failure : AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            Text(title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium),
-            if (message != null) ...[
-              const SizedBox(height: 6),
-              Text(message!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                      height: 1.35)),
-            ],
-            if (onRetry != null) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded, size: 20),
-                label: const Text('Riprova'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// Stato a pagina vuota di Cerca: stesso componente delle librerie.
+typedef SearchStatusMessage = StatusMessage;
 
 /// Riga di scoperta con errore o vuota: più compatta, senza cerchio.
 class SearchRowMessage extends StatelessWidget {

@@ -279,6 +279,20 @@ locali. Chiudere il piano solo dopo aver registrato esiti e limiti residui.
 
 ## Riscontro della migrazione
 
+### Librerie, Profilo e Privacy del 18 dicembre 2026
+
+- Mockup approvati nella tavola «ShowTracker · Mockup librerie» (artifact privato).
+- Le mie serie, I miei film e I miei giochi usano `LibraryCollectionScreen`:
+  testata come Cerca, campo filtro sempre visibile, filtri con icona colorata
+  e conteggio in pill. «Tutti» mostra una riga di copertine per stato, con le
+  misure di Cerca Tutti; uno stato apre la lista verticale. `ShowCard` rimosso.
+- Profilo senza pulsante sync nella testata, riepilogo e righe compatti,
+  etichette invariate: entra in 390×844 dp senza scorrere.
+- Privacy riscritta: riepilogo «In breve», voci espandibili, logo TMDB rimosso
+  (resta in Cerca). Testi ridotti: non riportano più AES-GCM, l'aggiornamento
+  richiesto su entrambi i dispositivi, la revoca TMDB offline e la gestione degli
+  account sui siti dei fornitori. Rivedere `privacy-and-services.md` se servono.
+
 ### Completamento del 16 dicembre 2026
 
 - Cerca ridisegnata: intestazione con icona e fonti dati (logo TMDB e marchi

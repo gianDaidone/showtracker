@@ -1,232 +1,114 @@
-import '../../../core/widgets/library_filter.dart';
-import '../../sync/presentation/sync_status_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/database/tables/enums.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/widgets/library_collection.dart';
+import '../../../core/widgets/media_image.dart';
+import '../../../core/widgets/status_message.dart';
+import '../../sync/presentation/sync_status_action.dart';
 import '../providers/series_providers.dart';
-import 'widgets/show_card.dart';
 
-class SeriesListScreen extends ConsumerStatefulWidget {
+class SeriesListScreen extends ConsumerWidget {
   const SeriesListScreen({super.key});
 
-  @override
-  ConsumerState<SeriesListScreen> createState() => _SeriesListScreenState();
-}
-
-class _SeriesListScreenState extends ConsumerState<SeriesListScreen> {
-  bool _isSearching = false;
-  final _controller = TextEditingController();
-  String _query = '';
-  MediaStatus? _selectedStatus;
+  static const _statuses = <LibraryStatusSpec>[
+    (status: MediaStatus.watching, label: 'In visione'),
+    (status: MediaStatus.planToWatch, label: 'Da vedere'),
+    (status: MediaStatus.completed, label: 'Completate'),
+    (status: MediaStatus.paused, label: 'In pausa'),
+    (status: MediaStatus.dropped, label: 'Abbandonate'),
+  ];
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _startSearch() => setState(() => _isSearching = true);
-
-  void _stopSearch() => setState(() {
-        _isSearching = false;
-        _query = '';
-        _controller.clear();
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    final showsAsync = ref.watch(trackedShowsProvider);
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        title: _isSearching
-            ? TextField(
-                controller: _controller,
-                autofocus: true,
-                style: const TextStyle(color: AppColors.textPrimary),
-                cursorColor: AppColors.accent,
-                decoration: const InputDecoration(
-                  hintText: 'Filtra le tue serie…',
-                  hintStyle: TextStyle(color: AppColors.textSecondary),
-                  border: InputBorder.none,
-                ),
-                onChanged: (v) => setState(() => _query = v.trim()),
-              )
-            : const Text(
-                'Le mie serie',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-        actions: [
-          const SyncStatusAction(),
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textPrimary),
-              tooltip: 'Annulla',
-              onPressed: _stopSearch,
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.search, color: AppColors.textPrimary),
-              tooltip: 'Filtra serie',
-              onPressed: _startSearch,
-            ),
-        ],
-      ),
-      body: showsAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Caricamento non riuscito. Controlla la connessione e riprova.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.failure),
-            ),
-          ),
-        ),
-        data: (shows) {
-          if (shows.isEmpty) return const _EmptyState();
-
-          var filtered = shows;
-          if (_selectedStatus != null) {
-            filtered =
-                filtered.where((s) => s.status == _selectedStatus).toList();
-          }
-          if (_query.isNotEmpty) {
-            filtered = filtered
-                .where(
-                    (s) => s.title.toLowerCase().contains(_query.toLowerCase()))
-                .toList();
-          }
-
-          final list = filtered.isEmpty
-              ? _NoResults(query: _query)
-              : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
-                  itemCount: filtered.length,
-                  itemBuilder: (_, i) => ShowCard(
-                    key: ValueKey(filtered[i].id),
-                    show: filtered[i],
-                  ),
-                );
-
-          return Column(
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  children: [
-                    LibraryFilter(
-                      label: 'Tutti',
-                      isSelected: _selectedStatus == null,
-                      onTap: () => setState(() => _selectedStatus = null),
-                    ),
-                    ...MediaStatus.values.map((status) => Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: LibraryFilter(
-                            label: status.label,
-                            isSelected: _selectedStatus == status,
-                            onTap: () =>
-                                setState(() => _selectedStatus = status),
-                          ),
-                        )),
-                  ],
-                ),
-              ),
-              Expanded(child: list),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── Nessun risultato per il filtro ────────────────────────────────────────────
-
-class _NoResults extends StatelessWidget {
-  final String query;
-  const _NoResults({required this.query});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off,
-                size: 56, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            Text(
-              query.isNotEmpty
-                  ? 'Nessuna serie trovata\nper "$query"'
-                  : 'Nessuna serie in questo stato',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    return LibraryCollectionScreen<TrackedShow>(
+      icon: Icons.live_tv_outlined,
+      title: 'Le mie serie',
+      searchHint: 'Filtra le tue serie…',
+      allLabel: 'Tutte',
+      allNoun: 'tutte le serie',
+      statuses: _statuses,
+      items: ref.watch(trackedShowsProvider),
+      statusOf: (s) => s.status,
+      titleOf: (s) => s.title,
+      keyOf: (s) => s.id,
+      fallbackRoute: '/series',
+      headerAction: const SyncStatusAction(),
+      posterBuilder: (_, show, size) => _ShowPoster(show: show, size: size),
+      rowBuilder: (_, show) => _ShowRow(show: show),
+      empty: StatusMessage(
+        icon: Icons.tv_off_rounded,
+        title: 'Nessuna serie aggiunta',
+        message: 'Cerca una serie e aggiungila alla libreria.',
+        action: FilledButton.icon(
+          onPressed: () => context.go('/search?filter=series'),
+          icon: const Icon(Icons.search_rounded),
+          label: const Text('Cerca una serie'),
         ),
       ),
     );
   }
 }
 
-// ── Lista vuota ───────────────────────────────────────────────────────────────
+String? _posterUrl(TrackedShow show) => show.posterPath == null
+    ? null
+    : 'https://image.tmdb.org/t/p/w185${show.posterPath}';
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+/// Episodi visti e avanzamento, solo con un totale noto.
+({String text, double? progress})? _progress(TrackedShow show, int? watched) {
+  if (watched == null) return null;
+  final total = show.totalEpisodes;
+  final rating = show.userRating == null
+      ? ''
+      : ' · ★ ${formatLibraryRating(show.userRating!)}';
+  if (total == null || total == 0) {
+    return (text: '$watched visti$rating', progress: null);
+  }
+  return (text: '$watched di $total ep.$rating', progress: watched / total);
+}
+
+class _ShowPoster extends ConsumerWidget {
+  const _ShowPoster({required this.show, required this.size});
+  final TrackedShow show;
+  final LibraryPosterSize size;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.tv_off, size: 64, color: AppColors.textSecondary),
-            const SizedBox(height: 16),
-            const Text(
-              'Nessuna serie aggiunta',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Usa il tab Cerca per trovare\nuna serie e aggiungerla.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => context.go('/search?filter=series'),
-              icon: const Icon(Icons.search),
-              label: const Text('Cerca una serie'),
-              style: FilledButton.styleFrom(),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info =
+        _progress(show, ref.watch(watchedCountProvider(show.id)).value);
+    return LibraryPosterCard(
+      size: size,
+      title: show.title,
+      subtitle: info?.text,
+      onTap: () => context.push('/series/detail/${show.tmdbId}'),
+      thumbnail: LibraryThumbnail(
+        url: _posterUrl(show),
+        source: MediaImageSource.tmdbPoster,
+        fallbackIcon: Icons.live_tv_outlined,
+        progress: info?.progress,
+      ),
+    );
+  }
+}
+
+class _ShowRow extends ConsumerWidget {
+  const _ShowRow({required this.show});
+  final TrackedShow show;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final info =
+        _progress(show, ref.watch(watchedCountProvider(show.id)).value);
+    return LibraryListRow(
+      title: show.title,
+      subtitle: info?.text,
+      progress: info?.progress,
+      onTap: () => context.push('/series/detail/${show.tmdbId}'),
+      thumbnail: LibraryThumbnail(
+        url: _posterUrl(show),
+        source: MediaImageSource.tmdbPoster,
+        fallbackIcon: Icons.live_tv_outlined,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter/material.dart';
@@ -235,6 +236,48 @@ void main() {
     expect(find.bySemanticsLabel('1 Film'), findsOneWidget);
     expect(find.bySemanticsLabel('0 Giochi'), findsOneWidget);
     expect(app.container.exists(githubReleaseServiceProvider), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profilo con libreria sta in uno schermo senza scorrere',
+      (tester) async {
+    // Caratteri reali al posto di quello quadrato di test, che manda a capo
+    // le righe. Roboto (font di sistema) non è negli asset: Geist ha
+    // larghezze simili e misura lo stesso layout.
+    await tester.runAsync(() async {
+      final bytes = await File('assets/fonts/Geist.ttf').readAsBytes();
+      for (final family in ['Geist', 'Roboto']) {
+        await (FontLoader(family)
+              ..addFont(Future.value(ByteData.sublistView(bytes))))
+            .load();
+      }
+    });
+    // Schermo più basso di Pixel 9/10 (circa 412×915 dp).
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final app = await mount(tester);
+    await tester.tap(find.text('Profilo').last);
+    await app.flush(tester);
+    await tester.runAsync(() => app.db.moviesDao.insertMovie(
+          TrackedMoviesCompanion(
+            tmdbId: const Value(42),
+            title: const Value('Film locale'),
+            status: const Value(MediaStatus.planToWatch),
+            addedAt: Value(DateTime(2026, 1, 1)),
+          ),
+        ));
+    await tester
+        .runAsync(() => app.container.read(trackedMoviesProvider.future));
+    await app.flush(tester);
+    expect(find.bySemanticsLabel('1 Film'), findsOneWidget);
+    expect(find.byTooltip('Apri trasferimento'), findsNothing);
+    final scrollable = tester.state<ScrollableState>(find
+        .descendant(
+            of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
+        .first);
+    expect(scrollable.position.maxScrollExtent, 0);
     expect(tester.takeException(), isNull);
   });
 

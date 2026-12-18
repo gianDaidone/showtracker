@@ -42,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
               child: CustomScrollView(
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
                         if (showsCount + moviesCount + gamesCount == 0)
@@ -59,7 +59,7 @@ class SettingsScreen extends ConsumerWidget {
                                 'Giochi'
                               )
                           ]),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
                         const SettingsSectionTitle('Account'),
                         const SettingsGroup(
                           children: [
@@ -67,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
                             if (kEnableGames) RawgAccountTile(),
                           ],
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 18),
                         const SettingsSectionTitle('App'),
                         SettingsGroup(
                           children: [
@@ -98,7 +98,7 @@ class SettingsScreen extends ConsumerWidget {
                   const SliverFillRemaining(
                     hasScrollBody: false,
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, 32, 16, 24),
+                      padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
                       child: Align(
                         alignment: Alignment.bottomCenter,
                         child: _Footer(),
@@ -129,13 +129,6 @@ class _ProfileHeader extends StatelessWidget {
                 header: true,
                 child: const SectionHeaderTitle(
                     icon: Icons.person_outline, title: 'Profilo'))),
-        IconButton.filledTonal(
-            tooltip: 'Apri trasferimento',
-            style: IconButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.textPrimary),
-            onPressed: () => context.push('/sync'),
-            icon: const Icon(Icons.sync_rounded)),
         const SyncStatusAction(),
       ],
     );
@@ -176,7 +169,7 @@ class _CollectionBanner extends StatelessWidget {
               decoration: BoxDecoration(
                   border: Border.all(color: AppColors.divider),
                   borderRadius: BorderRadius.circular(20)),
-              padding: const EdgeInsets.fromLTRB(10, 48, 10, 18),
+              padding: const EdgeInsets.fromLTRB(10, 30, 10, 14),
               child: LayoutBuilder(builder: (context, box) {
                 final width = box.maxWidth / counts.length;
                 final stacked =
@@ -195,20 +188,34 @@ class _CollectionBanner extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   icon == Icons.live_tv_outlined
-                                      ? const SeriesSymbol(size: 28)
+                                      ? const SeriesSymbol(
+                                          size: 24, color: AppColors.highlight)
                                       : Icon(icon,
-                                          color: AppColors.highlight, size: 30),
-                                  const SizedBox(width: 10, height: 6),
-                                  Text('$count',
-                                      style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w800)),
-                                  const SizedBox(width: 8),
-                                  Text(label,
-                                      style: const TextStyle(
-                                          color: AppColors.muted,
-                                          fontSize: 15)),
+                                          color: AppColors.highlight, size: 26),
+                                  const SizedBox(width: 10, height: 2),
+                                  // Riga ridotta, mai tagliata, se il terzo
+                                  // di larghezza non basta.
+                                  FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.baseline,
+                                          textBaseline: TextBaseline.alphabetic,
+                                          children: [
+                                            Text('$count',
+                                                style: const TextStyle(
+                                                    color:
+                                                        AppColors.textPrimary,
+                                                    fontSize: 24,
+                                                    fontWeight:
+                                                        FontWeight.w800)),
+                                            const SizedBox(width: 6),
+                                            Text(label,
+                                                style: const TextStyle(
+                                                    color: AppColors.muted,
+                                                    fontSize: 14)),
+                                          ])),
                                 ])))
                 ]);
               }))));

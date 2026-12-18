@@ -15,7 +15,7 @@ class SettingsSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
       child: Semantics(
           header: true,
           child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
@@ -85,7 +85,11 @@ class SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      // Righe da 60 dp: il Profilo sta in uno schermo senza scorrere.
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      minTileHeight: 60,
+      minVerticalPadding: 8,
+      visualDensity: const VisualDensity(vertical: -2),
       horizontalTitleGap: 16,
       enabled: enabled,
       leading: leading,
