@@ -8,7 +8,8 @@ void validateSyncJson(Map<String, dynamic> json, {DateTime? now}) {
       'Dati di trasferimento non validi o troppo grandi.');
   if (json.keys.any((key) => !{'v', 's', 'g', 'm'}.contains(key))) invalid();
   final version = json.containsKey('v') ? json['v'] : 1;
-  if (version is! int || (version != 1 && version != 2)) invalid();
+  // v3 aggiunge solo il voto personale `r`; v2 resta il formato senza voti.
+  if (version is! int || version < 1 || version > 3) invalid();
   var records = 0;
   var episodes = 0;
   final latest = (now ?? DateTime.now())
@@ -37,11 +38,21 @@ void validateSyncJson(Map<String, dynamic> json, {DateTime? now}) {
             'st',
             'u',
             if (domain == 's') 'e',
-            if (domain == 's' && version == 2) ...['c', 'a']
+            if (domain == 's' && version >= 2) ...['c', 'a'],
+            if (version == 3) 'r',
           }.contains(key))) {
         invalid();
       }
-      if (domain == 's' && version == 2) {
+      if (row.containsKey('r')) {
+        final rating = row['r'];
+        if (rating is! num ||
+            !rating.isFinite ||
+            rating < 0 ||
+            rating > SyncLimits.maxRating) {
+          invalid();
+        }
+      }
+      if (domain == 's' && version >= 2) {
         if (row['c'] != 'tmdb' && row['c'] != 'cour') invalid();
         final ids = row['a'];
         if (ids != null) {

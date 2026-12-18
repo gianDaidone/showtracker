@@ -231,7 +231,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
           ),
           const SizedBox(height: 12),
           const Text(
-            'Trasferisci stati e progressi di serie, film e giochi. Note e voti personali non sono inclusi. La LAN è cifrata: aggiorna entrambi i dispositivi e condividi il QR solo con il destinatario fidato.',
+            'Trasferisci stati, progressi e voti di serie, film e giochi. Le note personali non sono incluse. La LAN è cifrata: aggiorna entrambi i dispositivi e condividi il QR solo con il destinatario fidato.',
             textAlign: TextAlign.center,
             style: TextStyle(
                 color: AppColors.textSecondary, fontSize: 14, height: 1.5),

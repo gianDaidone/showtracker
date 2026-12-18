@@ -158,6 +158,9 @@ un limite di dieci minuti per esecuzione; timeout e stop conservano i commit.
 Il consenso POST_NOTIFICATIONS non è un requisito per importare o avviare il FGS:
 il pannello resta disponibile anche se il sistema nasconde la notifica.
 Il bridge consente di aprire le impostazioni notifiche su azione esplicita.
+Il payload applicativo v3 aggiunge solo il voto personale `r`, numero finito
+0–10, rifiutato nei payload v1/v2. Il voto è un dato personale: viaggia con lo
+stesso envelope cifrato LAN e la stessa validazione completa.
 Il payload applicativo v2 aggiunge coordinate tmdb/cour e ID AniList limitati;
 la validazione completa precede ogni scrittura. L'envelope AES-GCM resta STSYNC2.
 Gli ID dei cour sono associazioni strutturali, non autorizzano metadati parziali.

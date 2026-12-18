@@ -7,5 +7,6 @@ abstract final class SyncLimits {
   static const episodesPerRange = 20000;
   static const episodesTotal = 100000;
   static const maxCoordinate = 1000000;
+  static const maxRating = 10;
   static const sessionDuration = Duration(minutes: 5);
 }

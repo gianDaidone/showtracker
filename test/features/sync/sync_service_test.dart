@@ -135,6 +135,82 @@ void main() {
     expect(requests, 0);
   });
 
+  test('voti trasferiti con payload v3, v2 senza voti', () async {
+    await target.gamesDao.insertGame(TrackedGamesCompanion.insert(
+      rawgId: 1,
+      title: 'Senza voto',
+      status: MediaStatus.planToWatch,
+      addedAt: _date,
+    ));
+    expect((await receiver.exportData()).version, 2);
+    expect(
+        (await receiver.exportData()).toJson()['g']['1'], isNot(contains('r')));
+
+    await _seed(source);
+    await source.gamesDao.insertGame(TrackedGamesCompanion.insert(
+      rawgId: 404,
+      title: 'Giocato',
+      status: MediaStatus.completed,
+      addedAt: _date,
+      updatedAt: Value(_date),
+      userRating: const Value(9.5),
+    ));
+    final exported = await sender.exportData();
+    expect(exported.version, 3);
+    final wire = SyncCompressor.compressPayload(exported.toJson());
+    await receiver.importData(
+        SyncPayload.fromJson(SyncCompressor.decompressPayload(wire)));
+    expect((await target.gamesDao.getByRawgId(404))!.userRating, 9.5);
+    expect((await target.showsDao.getByTmdbId(101))!.userRating, 8.5);
+    expect((await target.gamesDao.getByRawgId(202))!.userRating, isNull);
+  });
+
+  test('voti: il più recente vince, altrimenti riempiono solo voti vuoti',
+      () async {
+    Future<void> game(int id, MediaStatus status, double? rating) =>
+        target.gamesDao.insertGame(TrackedGamesCompanion.insert(
+          rawgId: id,
+          title: 'Locale $id',
+          status: status,
+          addedAt: _date,
+          updatedAt: Value(_date),
+          userRating: Value(rating),
+        ));
+    await game(1, MediaStatus.completed, null); // stesso stato, vuoto
+    await game(2, MediaStatus.completed, 6); // voto locale da conservare
+    await game(3, MediaStatus.planToWatch, null); // stato diverso
+    await game(4, MediaStatus.completed, 7); // remoto più recente senza voto
+    await game(5, MediaStatus.completed, 7); // remoto più recente con voto
+    GameSyncData row(String status, double? rating, {int shift = 0}) =>
+        GameSyncData(
+            status: status, updatedAt: _timestamp + shift, rating: rating);
+    await receiver
+        .importData(SyncPayload(version: 3, shows: {}, movies: {}, games: {
+      '1': row('completed', 8),
+      '2': row('completed', 9),
+      '3': row('completed', 9, shift: -60),
+      '4': row('planToWatch', null, shift: 60),
+      '5': row('completed', 10, shift: 60),
+    }));
+    Future<TrackedGame> read(int id) async =>
+        (await target.gamesDao.getByRawgId(id))!;
+    expect((await read(1)).userRating, 8);
+    expect((await read(1)).updatedAt!.isAtSameMomentAs(_date), isTrue);
+    expect((await read(2)).userRating, 6);
+    expect((await read(3)).userRating, isNull);
+    expect((await read(3)).status, MediaStatus.planToWatch);
+    expect((await read(4)).userRating, isNull);
+    expect((await read(4)).status, MediaStatus.planToWatch);
+    expect((await read(5)).userRating, 10);
+
+    // Un payload v2 non porta voti: quelli locali restano.
+    await receiver
+        .importData(SyncPayload(version: 2, shows: {}, movies: {}, games: {
+      '5': GameSyncData(status: 'completed', updatedAt: _timestamp + 120),
+    }));
+    expect((await read(5)).userRating, 10);
+  });
+
   test('LAN incompatibile o alterata non modifica alcun dato locale', () async {
     await _seed(target);
     final before = [

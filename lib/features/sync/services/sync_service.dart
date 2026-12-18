@@ -94,6 +94,7 @@ class SyncService {
         updatedAt:
             (show.updatedAt ?? show.addedAt).millisecondsSinceEpoch ~/ 1000,
         eps: epsMap,
+        rating: show.userRating,
       );
     }
 
@@ -104,6 +105,7 @@ class SyncService {
         status: game.status.name,
         updatedAt:
             (game.updatedAt ?? game.addedAt).millisecondsSinceEpoch ~/ 1000,
+        rating: game.userRating,
       );
     }
 
@@ -114,16 +116,25 @@ class SyncService {
         status: movie.status.name,
         updatedAt:
             (movie.updatedAt ?? movie.addedAt).millisecondsSinceEpoch ~/ 1000,
+        rating: movie.userRating,
       );
     }
 
+    // v3 solo se serve: senza voti le app con payload v2 restano compatibili.
+    final hasRatings = showsMap.values.any((s) => s.rating != null) ||
+        gamesMap.values.any((g) => g.rating != null) ||
+        moviesMap.values.any((m) => m.rating != null);
     return SyncPayload(
-        version: 2, shows: showsMap, games: gamesMap, movies: moviesMap);
+        version: hasRatings ? 3 : 2,
+        shows: showsMap,
+        games: gamesMap,
+        movies: moviesMap);
   }
 
   Future<int?> importData(SyncPayload payload,
       {bool persistSession = false, String fingerprint = ''}) async {
     payload = SyncPayload.fromJson(payload.toJson());
+    final hasRatings = payload.version >= 3;
     return _db.transaction(() async {
       final existingShows = <int, TrackedShow>{};
       final existingMovies = <int, TrackedMovy>{};
@@ -182,6 +193,7 @@ class SyncService {
             title: const Value(
                 'Sconosciuto'), // Fallback as requested not to send titles
             status: Value(incomingStatus),
+            userRating: Value(incomingData.rating),
             addedAt: Value(DateTime.now()),
             updatedAt: Value(incomingDate),
           ));
@@ -189,12 +201,22 @@ class SyncService {
           showId = existingShow.id;
           final existingDate = existingShow.updatedAt ?? existingShow.addedAt;
 
-          if (incomingDate.isAfter(existingDate)) {
+          final newer = incomingDate.isAfter(existingDate);
+          final rating = _mergeRating(hasRatings, newer,
+              incoming: incomingData.rating,
+              local: existingShow.userRating,
+              sameStatus: existingShow.status == incomingStatus);
+          if (newer) {
             await (_db.update(_db.trackedShows)
                   ..where((t) => t.id.equals(showId)))
                 .write(TrackedShowsCompanion(
                     status: Value(incomingStatus),
+                    userRating: rating,
                     updatedAt: Value(incomingDate)));
+          } else if (rating.present) {
+            await (_db.update(_db.trackedShows)
+                  ..where((t) => t.id.equals(showId)))
+                .write(TrackedShowsCompanion(userRating: rating));
           }
         }
 
@@ -257,17 +279,28 @@ class SyncService {
             rawgId: Value(rawgId),
             title: const Value('Sconosciuto'),
             status: Value(incomingStatus),
+            userRating: Value(incomingData.rating),
             addedAt: Value(DateTime.now()),
             updatedAt: Value(incomingDate),
           ));
         } else {
           final existingDate = existingGame.updatedAt ?? existingGame.addedAt;
-          if (incomingDate.isAfter(existingDate)) {
+          final newer = incomingDate.isAfter(existingDate);
+          final rating = _mergeRating(hasRatings, newer,
+              incoming: incomingData.rating,
+              local: existingGame.userRating,
+              sameStatus: existingGame.status == incomingStatus);
+          if (newer) {
             await (_db.update(_db.trackedGames)
                   ..where((t) => t.id.equals(existingGame.id)))
                 .write(TrackedGamesCompanion(
                     status: Value(incomingStatus),
+                    userRating: rating,
                     updatedAt: Value(incomingDate)));
+          } else if (rating.present) {
+            await (_db.update(_db.trackedGames)
+                  ..where((t) => t.id.equals(existingGame.id)))
+                .write(TrackedGamesCompanion(userRating: rating));
           }
         }
       }
@@ -295,17 +328,28 @@ class SyncService {
             tmdbId: Value(tmdbId),
             title: const Value('Sconosciuto'),
             status: Value(incomingStatus),
+            userRating: Value(incomingData.rating),
             addedAt: Value(DateTime.now()),
             updatedAt: Value(incomingDate),
           ));
         } else {
           final existingDate = existingMovie.updatedAt ?? existingMovie.addedAt;
-          if (incomingDate.isAfter(existingDate)) {
+          final newer = incomingDate.isAfter(existingDate);
+          final rating = _mergeRating(hasRatings, newer,
+              incoming: incomingData.rating,
+              local: existingMovie.userRating,
+              sameStatus: existingMovie.status == incomingStatus);
+          if (newer) {
             await (_db.update(_db.trackedMovies)
                   ..where((t) => t.id.equals(existingMovie.id)))
                 .write(TrackedMoviesCompanion(
                     status: Value(incomingStatus),
+                    userRating: rating,
                     updatedAt: Value(incomingDate)));
+          } else if (rating.present) {
+            await (_db.update(_db.trackedMovies)
+                  ..where((t) => t.id.equals(existingMovie.id)))
+                .write(TrackedMoviesCompanion(userRating: rating));
           }
         }
       }
@@ -315,6 +359,26 @@ class SyncService {
       }
       return null;
     });
+  }
+
+  /// Voto da scrivere per un media già presente. I payload senza voti (v1/v2)
+  /// non lo toccano. Un record remoto più recente porta il suo voto, anche
+  /// vuoto (il gioco tornato nel backlog lo perde). Altrimenti il voto remoto
+  /// riempie solo un voto locale vuoto con lo stesso stato, senza cambiare il
+  /// timestamp: così un nuovo trasferimento recupera i voti mancanti.
+  static Value<double?> _mergeRating(
+    bool hasRatings,
+    bool newer, {
+    required double? incoming,
+    required double? local,
+    required bool sameStatus,
+  }) {
+    if (!hasRatings) return const Value.absent();
+    if (newer) return Value(incoming);
+    if (local == null && incoming != null && sameStatus) {
+      return Value(incoming);
+    }
+    return const Value.absent();
   }
 
   /// Recupera solo i metadati dei placeholder, senza alterare i dati personali.

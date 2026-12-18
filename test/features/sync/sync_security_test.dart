@@ -119,6 +119,20 @@ void main() {
   test('tipi, identificatori, coordinate e timestamp ostili rifiutati', () {
     for (final bad in <Map<String, dynamic>>[
       {'v': 99},
+      {'v': 4},
+      // Il voto esiste solo dal payload v3 ed è limitato a 0–10.
+      {
+        'g': {
+          '1': {'st': 'completed', 'u': 1, 'r': 8}
+        }
+      },
+      for (final rating in [-1, 10.5, '8', null])
+        {
+          'v': 3,
+          'g': {
+            '1': {'st': 'completed', 'u': 1, 'r': rating}
+          }
+        },
       {'s': null},
       {
         's': {

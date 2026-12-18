@@ -43,14 +43,15 @@ Esempio illustrativo del JSON prima della compressione:
 | `st` | Nome persistito di `MediaStatus` |
 | `u` | `updatedAt ?? addedAt`, secondi Unix |
 | `e` | Per serie: stagione/cour stringa → range degli episodi visti |
+| `r` | Solo v3: voto personale 0–10, omesso se assente |
 
 - Export raggruppa episodi visti con una lettura, poi `RangeUtils` compatta i range.
 - QR diretto legacy: JSON → UTF-8 → zlib → base64, leggibile da chi acquisisce il QR.
 - LAN v2: bytes zlib cifrati AES-256-GCM, nonce 12 byte e tag 16 byte, envelope
   STSYNC2: + base64. Chiave nuova per ogni export, nonce casuale e token legato
   come AAD. Implementazione standard del package cryptography, senza cipher proprietario.
-- Non trasferisce titoli, poster, cache complete, credenziali, note, rating
-  o playtime. Non è un export completo né un backup ripristinabile identico.
+- Non trasferisce titoli, poster, cache complete, credenziali, note
+  o playtime. Il voto personale viaggia dal payload v3. Non è un export completo né un backup ripristinabile identico.
 - Non contiene tombstone di rimozione o eventi “non visto”; non propaga quelle
   azioni come cancellazioni remote.
 - Il JSON legacy non contiene un campo versione; il nuovo export usa `v: 2`
@@ -58,6 +59,10 @@ Esempio illustrativo del JSON prima della compressione:
   continua a leggere il legacy. Per ogni serie v2 `c` distingue `tmdb`/`cour`;
   `a` associa numero cour esportato → AniList ID quando noto. Nessun titolo,
   credenziale o cache completa viene aggiunto al trasferimento.
+- `v: 3` aggiunge solo `r` ed è usato solo se almeno un media ha un voto:
+  senza voti l'export resta `v: 2` e le app precedenti lo leggono ancora.
+  Un'app precedente rifiuta per intero un payload v3 (campo sconosciuto):
+  serve aggiornare entrambi i dispositivi per trasferire i voti.
   Separatamente, l’envelope LAN è versionato
   STSYNC2:. Il proprietario ha approvato l’aggiornamento di entrambi i peer:
   gli URL LAN legacy in chiaro sono rifiutati, senza downgrade; i QR diretti legacy restano leggibili dalla nuova app.
@@ -71,6 +76,8 @@ Esempio illustrativo del JSON prima della compressione:
 | --- | --- |
 | Media assente | Inserire placeholder `Sconosciuto`, stato e timestamp ricevuti |
 | Stato media esistente | Applicare solo se `incomingDate.isAfter(existingDate)` |
+| Voto, payload v3 | Remoto più recente: voto remoto, anche vuoto. Altrimenti riempie solo un voto locale vuoto con lo stesso stato, senza cambiare il timestamp |
+| Voto, payload v1/v2 | Voto locale invariato |
 | Timestamp uguali | Conservare stato locale |
 | Episodi visti serie | Unione con i visti locali, anche se lo stato remoto è più vecchio |
 | Episodi già visti | Non riscrivere soltanto per un nuovo timestamp parent |

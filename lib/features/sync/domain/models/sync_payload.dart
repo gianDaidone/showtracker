@@ -49,12 +49,16 @@ class ShowSyncData {
   final Map<String, String>
       eps; // season -> episodes range (e.g. "1": "1-10,12")
 
+  /// Voto personale 0–10; solo nei payload v3.
+  final double? rating;
+
   ShowSyncData({
     this.coordinates,
     this.courIds = const {},
     required this.status,
     required this.updatedAt,
     required this.eps,
+    this.rating,
   });
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +67,7 @@ class ShowSyncData {
         'st': status,
         'u': updatedAt,
         if (eps.isNotEmpty) 'e': eps,
+        if (rating != null) 'r': rating,
       };
 
   factory ShowSyncData.fromJson(Map<String, dynamic> json) => ShowSyncData(
@@ -77,6 +82,7 @@ class ShowSyncData {
               (k, v) => MapEntry(k, v as String),
             ) ??
             {},
+        rating: (json['r'] as num?)?.toDouble(),
       );
 }
 
@@ -84,19 +90,25 @@ class GameSyncData {
   final String status;
   final int updatedAt;
 
+  /// Voto personale 0–10; solo nei payload v3.
+  final double? rating;
+
   GameSyncData({
     required this.status,
     required this.updatedAt,
+    this.rating,
   });
 
   Map<String, dynamic> toJson() => {
         'st': status,
         'u': updatedAt,
+        if (rating != null) 'r': rating,
       };
 
   factory GameSyncData.fromJson(Map<String, dynamic> json) => GameSyncData(
         status: json['st'] as String,
         updatedAt: json['u'] as int,
+        rating: (json['r'] as num?)?.toDouble(),
       );
 }
 
@@ -104,18 +116,24 @@ class MovieSyncData {
   final String status;
   final int updatedAt;
 
+  /// Voto personale 0–10; solo nei payload v3.
+  final double? rating;
+
   MovieSyncData({
     required this.status,
     required this.updatedAt,
+    this.rating,
   });
 
   Map<String, dynamic> toJson() => {
         'st': status,
         'u': updatedAt,
+        if (rating != null) 'r': rating,
       };
 
   factory MovieSyncData.fromJson(Map<String, dynamic> json) => MovieSyncData(
         status: json['st'] as String,
         updatedAt: json['u'] as int,
+        rating: (json['r'] as num?)?.toDouble(),
       );
 }

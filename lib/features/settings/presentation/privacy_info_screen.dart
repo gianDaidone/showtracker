@@ -101,8 +101,8 @@ class PrivacyInfoScreen extends StatelessWidget {
                       subtitle: 'Solo tra i tuoi dispositivi',
                       body: 'Il QR contiene i dati oppure la chiave di una '
                           'sessione Wi-Fi cifrata che scade in 5 minuti. '
-                          'Mostralo solo a chi ti fidi. Note, voti e '
-                          'credenziali restano qui.',
+                          'Mostralo solo a chi ti fidi. Passano stati, '
+                          'progressi e voti; note e credenziali restano qui.',
                     ),
                     _InfoTile(
                       leading: SettingsIconBox(Icons.photo_camera_outlined),
