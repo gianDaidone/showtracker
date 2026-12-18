@@ -108,7 +108,7 @@ void main() {
     expect(find.text('Sei in pari!'), findsOneWidget);
     expect(find.byType(NextEpisodeSkeletonCard), findsNothing);
 
-    reload!.complete(const []);
+    reload.complete(const []);
     await app.flush(tester);
     expect(tester.takeException(), isNull);
   });
