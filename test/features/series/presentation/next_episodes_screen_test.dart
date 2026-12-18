@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:showtracker/core/router/app_router.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter/material.dart';
@@ -66,6 +68,48 @@ void main() {
     expect(find.text('Sei in pari!'), findsOneWidget);
     expect(find.text('Da Vedere (1)'), findsNothing);
     expect(find.byType(NextEpisodeCard), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('il ricaricamento di Da Vedere conserva la lista visibile',
+      (tester) async {
+    // Segnare un episodio ricalcola la lista: durante il ricalcolo restano i
+    // dati precedenti, senza tornare agli scheletri come una pagina ricaricata.
+    Completer<List<ShowWithWatchedEpisodes>>? reload;
+    final app = (await tester.runAsync(() => AppTestHarness.create(overrides: [
+          visibleWatchingShowsProvider.overrideWith((ref) async {
+            await ref.watch(watchingShowsWithEpisodesProvider.future);
+            final pending = reload;
+            return pending == null ? const [] : await pending.future;
+          }),
+        ])))!;
+    addTearDown(() => app.dispose(tester));
+    final id = (await tester.runAsync(() => app.db.showsDao.insertShow(
+          TrackedShowsCompanion(
+            tmdbId: const Value(42),
+            title: const Value('Serie in pari'),
+            status: const Value(MediaStatus.watching),
+            addedAt: Value(DateTime.now()),
+          ),
+        )))!;
+    await app.pump(tester);
+    expect(find.text('Sei in pari!'), findsOneWidget);
+
+    // Un visto cambia una dipendenza osservata: è un reload, non un refresh,
+    // e lo stato è AsyncLoading con il valore precedente.
+    reload = Completer();
+    await tester.runAsync(() async {
+      await app.db.showsDao.markEpisodeWatched(id, 1, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    await tester.pump();
+    expect(app.container.read(visibleWatchingShowsProvider).isLoading, isTrue);
+    expect(find.text('Sei in pari!'), findsOneWidget);
+    expect(find.byType(NextEpisodeSkeletonCard), findsNothing);
+
+    reload!.complete(const []);
+    await app.flush(tester);
     expect(tester.takeException(), isNull);
   });
 

@@ -61,21 +61,13 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
 
   @override
   Widget build(BuildContext context) {
-    final groups = ref.watch(visibleWatchingShowsProvider).whenData((shows) {
-      final threshold = DateTime.now().subtract(const Duration(days: 30));
-      final active = <ShowWithWatchedEpisodes>[];
-      final inactive = <ShowWithWatchedEpisodes>[];
-      for (final item in shows) {
-        final last = item.show.lastWatchedAt;
-        if (last != null && last.isBefore(threshold)) {
-          inactive.add(item);
-        } else {
-          active.add(item);
-        }
-      }
-      return (active: active, inactive: inactive);
-    });
-    final activeCount = groups.value?.active.length ?? 0;
+    // Niente whenData: su un ricaricamento restituisce AsyncLoading senza il
+    // valore precedente e la lista tornerebbe agli scheletri a ogni episodio
+    // segnato. La suddivisione si calcola sui dati, quando ci sono.
+    final visibleAsync = ref.watch(visibleWatchingShowsProvider);
+    final visible = visibleAsync.value;
+    final activeCount =
+        visible == null ? 0 : _splitByActivity(visible).active.length;
     final allShowsAsync = ref.watch(trackedShowsProvider);
     final totalCount = allShowsAsync.value?.length ?? 0;
     final isLoading = allShowsAsync.isLoading && !allShowsAsync.hasValue;
@@ -106,7 +98,7 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _DaVedereTab(groups: groups),
+                  _DaVedereTab(shows: visibleAsync),
                   const _InUscitaTab(),
                 ],
               ),
@@ -120,13 +112,28 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
 
 // ── Tab "Da Vedere" ───────────────────────────────────────────────────────────
 
+/// Serie viste negli ultimi 30 giorni e quelle "non viste da tempo".
+({
+  List<ShowWithWatchedEpisodes> active,
+  List<ShowWithWatchedEpisodes> inactive
+}) _splitByActivity(List<ShowWithWatchedEpisodes> shows) {
+  final threshold = DateTime.now().subtract(const Duration(days: 30));
+  final active = <ShowWithWatchedEpisodes>[];
+  final inactive = <ShowWithWatchedEpisodes>[];
+  for (final item in shows) {
+    final last = item.show.lastWatchedAt;
+    if (last != null && last.isBefore(threshold)) {
+      inactive.add(item);
+    } else {
+      active.add(item);
+    }
+  }
+  return (active: active, inactive: inactive);
+}
+
 class _DaVedereTab extends ConsumerStatefulWidget {
-  const _DaVedereTab({required this.groups});
-  final AsyncValue<
-      ({
-        List<ShowWithWatchedEpisodes> active,
-        List<ShowWithWatchedEpisodes> inactive
-      })> groups;
+  const _DaVedereTab({required this.shows});
+  final AsyncValue<List<ShowWithWatchedEpisodes>> shows;
 
   @override
   ConsumerState<_DaVedereTab> createState() => _DaVedereTabState();
@@ -144,7 +151,7 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
     final allShowsAsync = ref.watch(trackedShowsProvider);
     final totalCount = allShowsAsync.value?.length ?? 0;
 
-    return widget.groups.when(
+    return widget.shows.when(
       skipLoadingOnReload: true,
       loading: () => const _SkeletonListView(featured: true),
       error: (e, _) => const Center(
@@ -157,7 +164,8 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
           ),
         ),
       ),
-      data: (groups) {
+      data: (shows) {
+        final groups = _splitByActivity(shows);
         final daVedere = groups.active;
         final nonVisti = groups.inactive;
         final empty = daVedere.isEmpty && nonVisti.isEmpty;
