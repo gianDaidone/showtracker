@@ -2,7 +2,6 @@
 <resources>
     <color name="widget_surface">#1E1E2E</color>
     <color name="widget_surface_variant">#26263A</color>
-    <color name="widget_outline">#2C2C3E</color>
     <color name="widget_divider">#2C2C3E</color>
     <color name="widget_text_primary">#FFFFFF</color>
     <color name="widget_text_secondary">#9A9AB0</color>

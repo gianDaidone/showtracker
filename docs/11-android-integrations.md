@@ -88,13 +88,22 @@ semplici, che RemoteViews rifiuta. Il tap apre `/series?tab=1`. I layout del sel
 
 ### Colori e tema
 
-I widget usano solo risorse `@color/widget_*`: `values/colors.xml` contiene
-la palette chiara derivata da `AppColors`, `values-night/colors.xml` quella
-scura (`#1E1E2E`, `#9A9AB0`, `#FFA623`). Il launcher le risolve a ogni
-cambio di tema senza nuovo aggiornamento dei dati. Non si usano i colori
-dinamici di Material You né colori scritti nei layout: lo verifica
+I widget usano solo risorse `@color/widget_*`, mai colori scritti nei layout.
+Da Android 12 `values-v31/colors.xml` e `values-night-v31/colors.xml` le
+mappano sulla palette dinamica di sistema (Material You), come i widget Google:
+fondo `system_accent2_50`/`_800` (lo stesso di Meteo e Gemini sul Pixel),
+riquadri `system_accent2_100`/`_700`, testi `system_neutral1`/`neutral2`, accento
+`system_accent1_600`/`_200`. Capsula, pulsante tondo e accento sopra le foto
+usano `system_accent1_200` con testo `system_accent1_900` in entrambi i temi.
+Sotto Android 12 restano `values/colors.xml` (palette chiara derivata da
+`AppColors`) e `values-night/colors.xml` (`#1E1E2E`, `#9A9AB0`, `#FFA623`).
+Il fondo e la sfumatura del widget con foto restano scuri in ogni caso.
+La superficie non ha bordo. Il launcher risolve i colori a ogni cambio di tema
+o di sfondo senza nuovo aggiornamento dei dati; lo verifica
 `test/native_widget_metadata_test.dart`. Su Android 12+ i raggi seguono il
-launcher tramite `values-v31/dimens.xml`.
+launcher tramite `values-v31/dimens.xml`. L'app Flutter resta solo scura con
+`AppColors`. I PNG del selettore (`tool/generate_widget_previews.ps1`) restano
+nella palette scura statica.
 
 ### Icona dell'app
 

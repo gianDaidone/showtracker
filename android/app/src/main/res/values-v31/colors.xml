@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: palette dinamica di sistema (Material You), come i widget
+         Google. Toni: _50 = 95, _100 = 90, _200 = 80, _600 = 40, _700 = 30,
+         _800 = 20, _900 = 10. values-night-v31 copre il tema scuro. -->
+    <color name="widget_surface">@android:color/system_accent2_50</color>
+    <color name="widget_surface_variant">@android:color/system_accent2_100</color>
+    <color name="widget_divider">@android:color/system_accent2_100</color>
+    <color name="widget_text_primary">@android:color/system_neutral1_900</color>
+    <color name="widget_text_secondary">@android:color/system_neutral2_700</color>
+    <color name="widget_accent_text">@android:color/system_accent1_600</color>
+    <color name="widget_accent_tint">@android:color/system_accent1_100</color>
+
+    <!-- Uguali nei due temi: capsula e pulsante pieni, accento sopra le foto
+         (che restano su fondo scuro). -->
+    <color name="widget_accent">@android:color/system_accent1_200</color>
+    <color name="widget_on_accent">@android:color/system_accent1_900</color>
+    <color name="widget_on_image_accent">@android:color/system_accent1_200</color>
+</resources>

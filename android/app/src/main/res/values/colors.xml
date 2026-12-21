@@ -6,12 +6,12 @@
     <!-- Accento delle notifiche (AppColors.accent). -->
     <color name="notification_accent">#E68A00</color>
 
-    <!-- Widget: palette di AppColors in versione chiara; values-night la
-         sostituisce con quella scura. Il launcher risolve i colori a ogni
+    <!-- Widget sotto Android 12: palette di AppColors in versione chiara; values-night la
+         sostituisce con quella scura. Da Android 12 values-v31 e values-night-v31
+         usano la palette dinamica di sistema. Il launcher risolve i colori a ogni
          cambio di tema, senza aggiornare i dati. -->
     <color name="widget_surface">#F7F6FA</color>
     <color name="widget_surface_variant">#ECEAF2</color>
-    <color name="widget_outline">#1F161622</color>
     <color name="widget_divider">#E2E0EA</color>
     <color name="widget_text_primary">#1B1B26</color>
     <color name="widget_text_secondary">#5C5C70</color>

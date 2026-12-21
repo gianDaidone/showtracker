@@ -92,8 +92,35 @@ void main() {
       expect(dark, contains('name="$name"'));
     }
     expect(dark, contains('<color name="widget_surface">#1E1E2E</color>'));
-    // Niente colori dinamici di sistema: restano quelli di AppColors.
-    expect(File('$_res/values-v31/colors.xml').existsSync(), isFalse);
+    // Da Android 12 la palette è quella dinamica di sistema, come i widget
+    // Google; sotto restano i colori di AppColors.
+    final dynamicLight = _read('$_res/values-v31/colors.xml');
+    final dynamicDark = _read('$_res/values-night-v31/colors.xml');
+    for (final name in [
+      'widget_surface',
+      'widget_surface_variant',
+      'widget_text_primary',
+      'widget_text_secondary',
+      'widget_accent_text',
+      'widget_accent_tint',
+      'widget_divider',
+    ]) {
+      expect(dynamicLight,
+          matches(RegExp('name="$name">@android:color/system_[a-z0-9_]+<')));
+      expect(dynamicDark,
+          matches(RegExp('name="$name">@android:color/system_[a-z0-9_]+<')));
+    }
+    for (final name in [
+      'widget_accent',
+      'widget_on_accent',
+      'widget_on_image_accent',
+    ]) {
+      expect(dynamicLight,
+          matches(RegExp('name="$name">@android:color/system_[a-z0-9_]+<')));
+    }
+    // Niente bordo: i widget di sistema non ne hanno.
+    expect(_read('$_res/drawable/widget_rounded_bg.xml'),
+        isNot(contains('<stroke')));
     for (final layout in [
       'widget_prossimamente',
       'widget_upcoming_card_1',
