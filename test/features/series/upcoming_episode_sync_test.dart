@@ -360,6 +360,70 @@ void main() {
     expect(anilist.requests, 0);
   });
 
+  test('cour segnaposto entra In Uscita con il giorno TMDB, senza orario',
+      () async {
+    // Stagione TMDB: 8 episodi già su AniList, il resto non ancora mappato.
+    NormalizedAnimeSeason cour(int number, int id, int count) =>
+        NormalizedAnimeSeason(
+          seasonNumber: number,
+          tmdbSeasonNumber: 1,
+          anilistId: id,
+          episodeCount: count,
+          status: 'FINISHED',
+          streamingEpisodes: const [],
+        );
+    await db.animeCacheDao
+        .saveAnimeSeasons(100, [cour(1, 200, 8), cour(2, -1, 4)]);
+    await db.cacheDao.saveSeasonEpisodes([
+      for (var i = 0; i < 4; i++)
+        CachedEpisodesCompanion(
+          tmdbShowId: const Value(100),
+          seasonNumber: const Value(2),
+          episodeNumber: Value(i + 1),
+          name: Value('Cour 2, episodio ${i + 1}'),
+          airDate: Value(nextWeek
+              .add(Duration(days: 7 * i))
+              .toIso8601String()
+              .split('T')
+              .first),
+          cachedAt: Value(DateTime.now()),
+        ),
+    ]);
+    final day = DateTime(nextWeek.year, nextWeek.month, nextWeek.day, 9);
+
+    // TMDB punta al 9 (primo del cour 2) o è ancora fermo all'8 appena uscito.
+    for (final stale in [false, true]) {
+      staleTmdbPointer = stale;
+      container.invalidate(rawShowDetailProvider(100));
+      container.invalidate(showDetailProvider(100));
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(
+              nextEpisodeSeason: Value(null),
+              nextEpisodeNumber: Value(null),
+              nextEpisodeAirDate: Value(null)));
+      notificationCalls.clear();
+
+      await markWatchedAndRefresh();
+
+      final show = (await db.showsDao.getById(showId))!;
+      expect((show.nextEpisodeSeason, show.nextEpisodeNumber), (2, 1));
+      expect(show.nextEpisodeName, 'Cour 2, episodio 1');
+      expect(show.nextEpisodeAirDate, day);
+      final args = notificationCalls
+          .singleWhere((c) => c.method == 'zonedSchedule')
+          .arguments as Map;
+      expect(
+          DateTime.parse(args['scheduledDateTimeISO8601'] as String)
+              .isAtSameMomentAs(day),
+          isTrue);
+    }
+
+    final item =
+        (await container.readFuture(upcomingEpisodesProvider.future)).single;
+    expect(item.airDate, DateTime(day.year, day.month, day.day));
+    expect(item.preciseAirTime, isNull);
+  });
+
   test('sincronizza anche il prossimo episodio delle serie non anime',
       () async {
     isAnime = false;

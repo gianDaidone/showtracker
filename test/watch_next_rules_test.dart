@@ -381,4 +381,94 @@ void main() {
     expect(hasLaterUpcomingAnimeSeason(seasons, 1), isTrue);
     expect(hasLaterUpcomingAnimeSeason(seasons, 2), isFalse);
   });
+
+  group('resto di stagione TMDB non ancora mappato (Black Clover S2)', () {
+    // TMDB: 26 episodi in una stagione. AniList: solo i primi 13, conclusi.
+    // Il segnaposto è FINISHED come nelle cache salvate prima della correzione.
+    NormalizedAnimeSeason cour(int number, int tmdb, int id, int count) =>
+        NormalizedAnimeSeason(
+          seasonNumber: number,
+          tmdbSeasonNumber: tmdb,
+          anilistId: id,
+          episodeCount: count,
+          status: 'FINISHED',
+          streamingEpisodes: const [],
+        );
+    final anime = [
+      cour(1, 1, 97940, 170),
+      cour(2, 2, 195604, 13),
+      cour(3, 2, -1, 13)
+    ];
+    const counts = {1: 170, 2: 13, 3: 13};
+
+    test('il segnaposto non è un verdetto AniList: decide la data TMDB', () {
+      expect(anilistHasAired(anime, 2, 13), isTrue);
+      expect(anilistHasAired(anime, 3, 1), isNull);
+      for (final (date, aired) in [(nextWeek, false), (yesterday, true)]) {
+        expect(
+          resolveHasAired(
+            show: _show(isAnime: true),
+            dbSeasonCounts: counts,
+            season: 3,
+            episode: 1,
+            animeSeasonsData: anime,
+            airedPerTmdb: airedPerCachedEpisodes([_cached(3, 1, d(date))], 1),
+          ),
+          aired,
+        );
+      }
+    });
+
+    test('il giorno di uscita resta futuro fino alle 09:00', () {
+      for (final (hour, aired) in [(8, false), (10, true)]) {
+        expect(
+          resolveHasAired(
+            show: _show(
+                isAnime: true,
+                nextEpisodeSeason: 3,
+                nextEpisodeNumber: 1,
+                nextEpisodeAirDate: DateTime(2050, 1, 2, 9)),
+            dbSeasonCounts: counts,
+            season: 3,
+            episode: 1,
+            animeSeasonsData: anime,
+            airedPerTmdb: true,
+            now: DateTime(2050, 1, 2, hour),
+          ),
+          aired,
+        );
+      }
+    });
+
+    int? aired(int episode, String? date, {int season = 2}) =>
+        countAiredEpisodesForBacklog(
+          show: _show(isAnime: true),
+          seasonCounts: counts,
+          now: DateTime(2027, 1, 3, 12),
+          detail: TmdbShowDetail(
+            id: 100,
+            name: 'Serie',
+            inProduction: true,
+            genres: const ['Animation'],
+            originCountries: const ['JP'],
+            seasons: const [],
+            animeSeasonsData: anime,
+            nextEpisodeToAir: TmdbNextEpisode(
+              seasonNumber: season,
+              episodeNumber: episode,
+              name: '',
+              airDate: date,
+            ),
+          ),
+        );
+
+    test('gli arretrati si fermano al prossimo episodio TMDB', () {
+      expect(aired(14, '2027-01-09'), 183);
+      expect(aired(15, '2027-01-09'), 184);
+      // Puntatore TMDB in ritardo, fermo su un episodio già uscito.
+      expect(aired(13, '2026-12-26'), 183);
+      expect(aired(14, '2027-01-02'), 184);
+      expect(aired(26, '2027-01-02'), 196);
+    });
+  });
 }

@@ -375,11 +375,18 @@ class _NextEpisodeInfo {
   final int? episode;
   final String? name;
 
-  /// Orario preciso per gli anime (AniList), 09:00 del giorno di uscita per le
-  /// altre serie (TMDB non pubblica l'ora).
+  /// Orario preciso se viene da AniList ([exactTime]), 09:00 del giorno di
+  /// uscita se viene da TMDB, che non pubblica l'ora.
   final DateTime? airDate;
+  final bool exactTime;
 
-  const _NextEpisodeInfo({this.season, this.episode, this.name, this.airDate});
+  const _NextEpisodeInfo({
+    this.season,
+    this.episode,
+    this.name,
+    this.airDate,
+    this.exactTime = false,
+  });
 
   bool get isKnown => season != null && episode != null;
 }
@@ -1012,7 +1019,8 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
   /// Primo episodio della serie ancora da uscire, con la data più affidabile a
   /// disposizione.
   ///
-  /// Anime: da AniList, con orario preciso.
+  /// Anime: da AniList, con orario preciso. I cour che AniList non conosce
+  /// ancora (segnaposto) usano il giorno TMDB, senza presentarlo come orario.
   ///
   /// Altre serie: da TMDB, che però resta indietro — per diverse ore dopo la
   /// messa in onda `next_episode_to_air` punta ancora all'episodio appena
@@ -1037,10 +1045,14 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
             season: animeSeason.seasonNumber,
             episode: nextAiring.episode,
             airDate: nextAiring.airingDateTime,
+            exactTime: true,
           );
         }
       }
-      return const _NextEpisodeInfo();
+      final unmapped = firstUnairedPlaceholderEpisode(detail, now);
+      if (unmapped == null) return const _NextEpisodeInfo();
+      return await _firstFutureEpisode(detail.id, unmapped.$1, now) ??
+          const _NextEpisodeInfo();
     }
 
     final tmdbNext = detail.nextEpisodeToAir;
@@ -1060,10 +1072,19 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       return candidate;
     }
 
+    // Senza un episodio futuro noto teniamo il dato TMDB grezzo.
+    return await _firstFutureEpisode(detail.id, tmdbNext.seasonNumber, now) ??
+        candidate;
+  }
+
+  /// Primo episodio di [seasonNumber] con data futura, alle 09:00 del giorno
+  /// di uscita. Null se non c'è o se la stagione non è disponibile.
+  Future<_NextEpisodeInfo?> _firstFutureEpisode(
+      int tmdbId, int seasonNumber, DateTime now) async {
     try {
       final season = await ref.readFuture(seasonDetailProvider(
-        showId: detail.id,
-        seasonNumber: tmdbNext.seasonNumber,
+        showId: tmdbId,
+        seasonNumber: seasonNumber,
       ).future);
 
       TmdbEpisode? futureEp;
@@ -1082,17 +1103,16 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
 
       if (futureEp != null) {
         return _NextEpisodeInfo(
-          season: tmdbNext.seasonNumber,
+          season: seasonNumber,
           episode: futureEp.episodeNumber,
           name: futureEp.name,
           airDate: futureAt,
         );
       }
     } catch (_) {
-      // Rete assente o stagione non disponibile: teniamo il dato TMDB grezzo.
+      // Rete assente o stagione non disponibile.
     }
-
-    return candidate;
+    return null;
   }
 
   Future<void> _scheduleNotification(TmdbShowDetail detail) async {
@@ -1115,7 +1135,7 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       episodeName: next.name ?? '',
       airDate: next.airDate!,
       // Solo AniList conosce l'ora esatta; per TMDB resta la convenzione 09:00.
-      useExactTime: detail.isAnime,
+      useExactTime: next.exactTime,
       seasonName: seasonName,
       posterUrl: detail.posterPath == null
           ? null
@@ -1290,6 +1310,10 @@ Future<List<UpcomingEpisodeInfo>> upcomingEpisodes(Ref ref) async {
       shows.where((s) => s.status == MediaStatus.watching).toList();
 
   final results = <UpcomingEpisodeInfo>[];
+  final animeByShow = await ref
+      .read(animeCacheDaoProvider)
+      .getStaleAnimeSeasonsForShows(
+          watchingShows.where((s) => s.isAnime).map((s) => s.tmdbId));
 
   for (final show in watchingShows) {
     if (show.nextEpisodeAirDate == null ||
@@ -1314,7 +1338,12 @@ Future<List<UpcomingEpisodeInfo>> upcomingEpisodes(Ref ref) async {
         airDate: show.nextEpisodeAirDate!.toIso8601String(),
       ),
       airDate: airMidnight,
-      preciseAirTime: show.isAnime ? show.nextEpisodeAirDate : null,
+      // Un cour segnaposto ha solo il giorno TMDB: nessun orario da mostrare.
+      preciseAirTime: show.isAnime &&
+              !isPlaceholderCour(
+                  animeByShow[show.tmdbId], show.nextEpisodeSeason!)
+          ? show.nextEpisodeAirDate
+          : null,
       seasonName: null,
     ));
   }

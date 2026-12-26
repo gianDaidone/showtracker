@@ -76,7 +76,8 @@ bool? anilistHasAired(
 ) {
   final s =
       animeSeasonsData?.where((x) => x.seasonNumber == season).firstOrNull;
-  if (s == null) return null;
+  // Un segnaposto non è un verdetto AniList, qualunque stato abbia in cache.
+  if (s == null || s.isPlaceholder) return null;
 
   final next = s.nextAiringEpisode;
   if (next != null) {
@@ -134,7 +135,7 @@ bool resolveHasAired({
   // puntatore remoto futuro obsoleto e deve continuare a prevalere.
   final current = now ?? DateTime.now();
   final pointerAt = show.nextEpisodeAirDate;
-  if (!show.isAnime &&
+  if ((!show.isAnime || isPlaceholderCour(animeSeasonsData, season)) &&
       show.nextEpisodeSeason == season &&
       show.nextEpisodeNumber == episode &&
       pointerAt != null &&
@@ -150,6 +151,45 @@ bool resolveHasAired({
   return existsPerDatabase(show, dbSeasonCounts, season, episode);
 }
 
+/// Il cour [season] è un segnaposto TMDB, senza orari AniList?
+bool isPlaceholderCour(
+        List<NormalizedAnimeSeason>? animeSeasonsData, int season) =>
+    animeSeasonsData?.any((s) => s.seasonNumber == season && s.isPlaceholder) ??
+    false;
+
+/// Primo episodio non uscito nei cour segnaposto, in coordinate cour.
+///
+/// AniList non conosce questi cour, quindi il confine viene dal puntatore TMDB:
+/// il segnaposto copre la coda della stagione TMDB, dopo i cour già mappati.
+(int, int)? firstUnairedPlaceholderEpisode(
+    TmdbShowDetail? detail, DateTime now) {
+  final next = detail?.nextEpisodeToAir;
+  // Nello snapshot locale il puntatore è già in coordinate cour.
+  if (detail == null || detail.isLocalSnapshot || next == null) return null;
+
+  // TMDB può restare per ore sull'episodio appena uscito.
+  final date = DateTime.tryParse(next.airDate ?? '');
+  final firstUnaired = date != null && date.isBefore(now)
+      ? next.episodeNumber + 1
+      : next.episodeNumber;
+
+  var offset = 0;
+  for (final cour
+      in detail.animeSeasonsData ?? const <NormalizedAnimeSeason>[]) {
+    if (cour.tmdbSeasonNumber < next.seasonNumber) continue;
+    if (cour.tmdbSeasonNumber > next.seasonNumber) {
+      if (cour.isPlaceholder) return (cour.seasonNumber, 1);
+      continue;
+    }
+    if (cour.isPlaceholder && firstUnaired <= offset + cour.episodeCount) {
+      final episode = firstUnaired - offset;
+      return (cour.seasonNumber, episode < 1 ? 1 : episode);
+    }
+    offset += cour.episodeCount;
+  }
+  return null;
+}
+
 /// Episodi usciti secondo i conteggi disponibili, fermandosi al primo
 /// episodio futuro noto. Per gli anime si usano coordinate cour.
 int? countAiredEpisodesForBacklog({
@@ -161,6 +201,15 @@ int? countAiredEpisodesForBacklog({
   final current = now ?? DateTime.now();
   (int, int)? upcoming;
 
+  void limit(int season, int episode) {
+    final boundary = upcoming;
+    if (boundary == null ||
+        season < boundary.$1 ||
+        (season == boundary.$1 && episode < boundary.$2)) {
+      upcoming = (season, episode);
+    }
+  }
+
   void consider(int? season, int? episode, DateTime? at) {
     if (season == null ||
         episode == null ||
@@ -169,12 +218,7 @@ int? countAiredEpisodesForBacklog({
         !at.isAfter(current)) {
       return;
     }
-    final boundary = upcoming;
-    if (boundary == null ||
-        season < boundary.$1 ||
-        (season == boundary.$1 && episode < boundary.$2)) {
-      upcoming = (season, episode);
-    }
+    limit(season, episode);
   }
 
   consider(
@@ -185,6 +229,8 @@ int? countAiredEpisodesForBacklog({
       final next = season.nextAiringEpisode;
       consider(season.seasonNumber, next?.episode, next?.airingDateTime);
     }
+    final unmapped = firstUnairedPlaceholderEpisode(detail, current);
+    if (unmapped != null) limit(unmapped.$1, unmapped.$2);
   } else {
     final next = detail?.nextEpisodeToAir;
     final date = DateTime.tryParse(next?.airDate ?? '');

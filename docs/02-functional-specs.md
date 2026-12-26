@@ -59,12 +59,13 @@ schermate di dettaglio/lista in `presentation/`.
   `episodeCount == 0` significa totale ignoto.
 - `resolveHasAired` combina i verdetti: una conferma AniList/TMDB prevale su un
   diniego, poi usa il DB quando entrambi sono ignoti. Eccezione: per una serie
-  normale il puntatore del giorno corrente ancora futuro impedisce l'anticipo
+  normale o un cour anime segnaposto il puntatore del giorno corrente ancora futuro impedisce l'anticipo
   rispetto all'orario salvato, tipicamente 09:00.
 - Episodio assente dalla cache → informazione ignota; presente senza data valida
   → nessuna prova di uscita. Non confondere i due casi.
 - `upcomingEpisodesProvider` costruisce “In Uscita” usando anche il puntatore
-  denormalizzato `nextEpisode*`, disponibile offline.
+  denormalizzato `nextEpisode*`, disponibile offline. Per un cour anime non
+  ancora su AniList il puntatore usa il giorno TMDB e la card non mostra l'orario.
 - Il tab “In Uscita” raggruppa le card in un'unica timeline per data locale,
   anche oltre i 30 giorni. Ogni card mostra il titolo completo della serie e
   il codice episodio. Mostra l'orario, centrato verticalmente sul lato destro,

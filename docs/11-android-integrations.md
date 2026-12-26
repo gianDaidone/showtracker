@@ -13,8 +13,8 @@ Fonti: `lib/core/services/notification_service.dart`,
 - `StartupCoordinator` possiede l'unico avvio della scansione completa dopo
   prompt e auth. Scansioni concorrenti condividono una Future in-flight.
 - Scansione startup e notifiche provocate da aggiunta/stato/progresso sono flussi distinti.
-- Serie regolari: orario di riferimento 09:00; anime: timestamp AniList quando
-  disponibile. `useExactTime` conserva il timestamp, ma il plugin usa comunque
+- Serie regolari e cour anime segnaposto: orario di riferimento 09:00; altri
+  anime: timestamp AniList quando disponibile. `useExactTime` conserva il timestamp, ma il plugin usa comunque
   `AndroidScheduleMode.inexact`: non garantisce consegna al secondo.
 - ID notifica basato su TMDB ID; registro diagnostico in memoria valido solo
   nella sessione corrente, non inventario persistente delle notifiche OS.

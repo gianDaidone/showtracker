@@ -35,6 +35,9 @@
    `TV`/`TV_SHORT`, usa `ONA` quando non ci sono TV idonei.
 7. Cercare stagioni rimaste placeholder (`anilistId == -1`) usando titolo e
    data di quella stagione; escludere ID già noti e stagioni già parzialmente mappate.
+   Lo stato di un placeholder (`isPlaceholder`) non è un verdetto AniList, anche
+   per il resto di una stagione mappata in parte: uscita e arretrati seguono le
+   date TMDB.
 8. Salvare cour normalizzati con upsert naturale. `_withAnimeSeasons` costruisce
    stagioni sintetiche e label “Parte N · …” per la UI esistente.
 

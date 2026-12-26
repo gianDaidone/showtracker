@@ -178,4 +178,18 @@ void main() {
     expect(seasons[1].tmdbSeasonNumber, 2);
     expect(seasons[1].status, 'RELEASING');
   });
+
+  test('il resto di una stagione mappata in parte non risulta concluso', () {
+    final seasons = AnimeDataMerger.merge(
+      tmdbSeasons: const [
+        TmdbSeason(seasonNumber: 1, episodeCount: 170),
+        TmdbSeason(seasonNumber: 2, episodeCount: 26),
+      ],
+      anilistMedia: [original, media(195604, episodes: 13, season: 'FALL')],
+    );
+    expect(seasons.map((s) => s.anilistId), [97940, 195604, -1]);
+    expect(seasons.map((s) => s.episodeCount), [170, 13, 13]);
+    expect(seasons.last.tmdbSeasonNumber, 2);
+    expect(seasons.last.status, 'NOT_YET_RELEASED');
+  });
 }

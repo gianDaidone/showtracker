@@ -31,6 +31,10 @@ class NormalizedAnimeSeason {
     required this.streamingEpisodes,
   });
 
+  /// Cour costruito dalla sola stagione TMDB, senza voce AniList: [status] è
+  /// un ripiego e non dice nulla sull'uscita degli episodi.
+  bool get isPlaceholder => anilistId == -1;
+
   // ── Serialization ─────────────────────────────────────────────────────────
 
   Map<String, dynamic> toJson() => {

@@ -177,7 +177,9 @@ class AnimeDataMerger {
           tmdbSeasonNumber: tmdbSeason.seasonNumber,
           anilistId: -1,
           episodeCount: tmdbEpsLeft,
-          status: 'FINISHED', // Fallback status
+          // AniList non ha ancora il cour: potrebbe non essere uscito (es. la
+          // seconda metà di Black Clover S2). Decidono le date TMDB.
+          status: 'NOT_YET_RELEASED',
           streamingEpisodes: const [],
         ));
         continue;
