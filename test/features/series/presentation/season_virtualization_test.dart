@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/core/theme/app_theme.dart';
+import 'package:showtracker/core/widgets/library_media_card.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
 import 'package:showtracker/features/series/data/models/tmdb_episode.dart';
 import 'package:showtracker/features/series/data/models/tmdb_season.dart';
@@ -60,7 +61,7 @@ Finder _tile(int episodeNumber) => find.byWidgetPredicate(
 
 Finder _checkbox(int episodeNumber) => find.descendant(
       of: _tile(episodeNumber),
-      matching: find.byType(Checkbox),
+      matching: find.byType(MediaCheck),
     );
 
 void _expectBoundedEpisodes() {
@@ -108,7 +109,7 @@ void main() {
       _expectBoundedEpisodes();
       expect(_tile(1), findsOneWidget);
       expect(_tile(count - 20), findsNothing);
-      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(MediaCheck), findsNothing);
 
       await tester.scrollUntilVisible(
         _tile(count - 20),
@@ -326,7 +327,7 @@ void main() {
 
     await tester.runAsync(() => tester.tap(_checkbox(1)));
     await app.flush(tester);
-    expect(tester.widget<Checkbox>(_checkbox(1)).value, isTrue);
+    expect(tester.widget<MediaCheck>(_checkbox(1)).checked, isTrue);
     expect(find.text('1 / 4 ep. visti'), findsOneWidget);
     await tester.runAsync(() => tester.tap(_checkbox(3)));
     await app.flush(tester);
@@ -334,11 +335,11 @@ void main() {
     await tester.tap(find.text('Segna tutti i precedenti'));
     await app.flush(tester);
     expect(find.text('3 / 4 ep. visti'), findsOneWidget);
-    expect(tester.widget<Checkbox>(_checkbox(2)).value, isTrue);
+    expect(tester.widget<MediaCheck>(_checkbox(2)).checked, isTrue);
     await tester.runAsync(() => tester.tap(_checkbox(2)));
     await app.flush(tester);
     expect(find.text('2 / 4 ep. visti'), findsOneWidget);
-    expect(tester.widget<Checkbox>(_checkbox(2)).value, isFalse);
+    expect(tester.widget<MediaCheck>(_checkbox(2)).checked, isFalse);
     expect(tester.widget<EpisodeTile>(_tile(2)).isBatchRelease, isTrue);
 
     await tester.tap(find.text('Due'));
@@ -384,7 +385,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 episodi'), findsOneWidget);
     expect(tester.widget<EpisodeTile>(_tile(1)).onToggle, isNull);
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(MediaCheck), findsNothing);
     await tester.tap(find.text('Solo lettura'));
     await tester.pumpAndSettle();
     expect(find.text('S01 E01'), findsOneWidget);

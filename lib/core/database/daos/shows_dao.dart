@@ -9,10 +9,22 @@ class ShowWithWatchedEpisodes {
   /// Mappa stagione → set di numeri episodio visti.
   final Map<int, Set<int>> watchedBySeason;
 
+  /// Uscita del prossimo episodio da vedere, se già disponibile e datato.
+  /// La calcola `visibleWatchingShowsProvider`; dal solo DB resta null.
+  final DateTime? nextAiredAt;
+
   const ShowWithWatchedEpisodes({
     required this.show,
     required this.watchedBySeason,
+    this.nextAiredAt,
   });
+
+  ShowWithWatchedEpisodes withNextAiredAt(DateTime? at) =>
+      ShowWithWatchedEpisodes(
+        show: show,
+        watchedBySeason: watchedBySeason,
+        nextAiredAt: at,
+      );
 
   int get watchedCount =>
       watchedBySeason.values.fold(0, (sum, s) => sum + s.length);

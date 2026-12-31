@@ -3,11 +3,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/library_media_card.dart';
 import '../../data/models/tmdb_episode.dart';
+import 'episode_code_badge.dart';
 
 class EpisodeTile extends StatelessWidget {
   final TmdbEpisode episode;
   final bool isWatched;
+
+  /// Stagione o cour per l'etichetta; null = mostra il solo episodio.
+  final int? season;
+  final String? seasonName;
 
   /// Null = sola lettura (show non ancora tracciato).
   final ValueChanged<bool>? onToggle;
@@ -22,6 +28,8 @@ class EpisodeTile extends StatelessWidget {
     super.key,
     required this.episode,
     required this.isWatched,
+    this.season,
+    this.seasonName,
     this.onToggle,
     this.onTap,
     this.isBatchRelease = false,
@@ -34,36 +42,32 @@ class EpisodeTile extends StatelessWidget {
 
     return Opacity(
       opacity: aired ? 1.0 : 0.55,
-      child: ListTile(
+      child: LibraryMediaCard(
+        title: episode.name,
+        titleStyle: TextStyle(
+          color: textColor,
+          decoration:
+              isWatched && onToggle == null ? TextDecoration.lineThrough : null,
+          decorationColor: AppColors.textSecondary,
+        ),
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        leading: _EpisodeStill(
+        thumbnail: _EpisodeStill(
           stillPath: episode.stillPath,
           episodeNumber: episode.episodeNumber,
         ),
-        title: Text(
-          episode.name,
-          style: TextStyle(
-            color: textColor,
-            decoration: isWatched && onToggle == null
-                ? TextDecoration.lineThrough
-                : null,
-            decorationColor: AppColors.textSecondary,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
         subtitle: _buildSubtitle(),
-        trailing: onToggle != null && aired
-            ? Checkbox(
-                value: isWatched,
-                onChanged: (v) => onToggle!(v ?? false),
-                activeColor: AppColors.accent,
-                checkColor: AppColors.shadow,
-                side: const BorderSide(color: AppColors.textSecondary),
-                shape: const CircleBorder(),
+        badge: season == null
+            ? ['E${episode.episodeNumber.toString().padLeft(2, '0')}']
+            : EpisodeCodeBadge.lines(
+                season!, episode.episodeNumber, seasonName),
+        action: onToggle != null && aired
+            ? MediaCheck(
+                featured: false,
+                checked: isWatched,
+                label: isWatched
+                    ? 'Segna episodio come non visto'
+                    : 'Segna episodio come visto',
+                onTap: () => onToggle!(!isWatched),
               )
             : null,
       ),
@@ -96,7 +100,6 @@ class EpisodeTile extends StatelessWidget {
           color: aired
               ? AppColors.textSecondary
               : (isBatchRelease ? AppColors.highlight : AppColors.accent),
-          fontSize: 11,
           fontWeight: isBatchRelease ? FontWeight.bold : FontWeight.w500,
         ),
       );
@@ -112,7 +115,6 @@ class EpisodeTile extends StatelessWidget {
               : (isBatchRelease
                   ? AppColors.highlight
                   : AppColors.textSecondary),
-          fontSize: 11,
           fontWeight: isBatchRelease ? FontWeight.bold : FontWeight.normal,
         ),
       );
@@ -140,30 +142,16 @@ class _EpisodeStill extends StatelessWidget {
 
   const _EpisodeStill({required this.stillPath, required this.episodeNumber});
 
-  static const double _w = 90;
-  static const double _h = 51; // 16:9
-
   @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: _w,
-        height: _h,
-        child: stillPath != null
-            ? MediaImage(
-                source: MediaImageSource.tmdbStill,
-                imageUrl: '$kTmdbImageBase/w185$stillPath',
-                fit: BoxFit.cover,
-                placeholder: (_, __) =>
-                    const ColoredBox(color: AppColors.divider),
-                errorWidget: (_, __, ___) =>
-                    _NumberFallback(number: episodeNumber),
-              )
-            : _NumberFallback(number: episodeNumber),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => stillPath != null
+      ? MediaImage(
+          source: MediaImageSource.tmdbStill,
+          imageUrl: '$kTmdbImageBase/w185$stillPath',
+          fit: BoxFit.cover,
+          placeholder: (_, __) => const ColoredBox(color: AppColors.divider),
+          errorWidget: (_, __, ___) => _NumberFallback(number: episodeNumber),
+        )
+      : _NumberFallback(number: episodeNumber);
 }
 
 class _NumberFallback extends StatelessWidget {

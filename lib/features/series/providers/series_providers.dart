@@ -1291,7 +1291,13 @@ final visibleWatchingShowsProvider =
     // Episodio non ancora uscito: l'utente è in pari, comparirà in "In Uscita".
     if (!hasAired) continue;
 
-    visible.add(showData);
+    visible.add(showData.withNextAiredAt(episodeAiredAt(
+      show: show,
+      season: nextSeason,
+      episode: nextEp,
+      cached: cachedEpisodes,
+      animeSeasonsData: animeSeasonsData,
+    )));
   }
 
   return visible;

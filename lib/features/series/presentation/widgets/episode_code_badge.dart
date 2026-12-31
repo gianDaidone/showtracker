@@ -12,11 +12,11 @@ class EpisodeCodeBadge extends StatelessWidget {
       required this.episode,
       this.seasonName});
 
-  @override
-  Widget build(BuildContext context) {
-    String label;
+  /// Stagione (o cour) ed episodio: `['S01 P2', 'E01']`.
+  static List<String> lines(int season, int episode, [String? seasonName]) {
+    final number = 'E${episode.toString().padLeft(2, '0')}';
     if (seasonName != null) {
-      final baseName = seasonName!.split(' · ').first.trim();
+      final baseName = seasonName.split(' · ').first.trim();
       var abbr = baseName.replaceAll(
           RegExp(r'^(Stagione|Season)\s*', caseSensitive: false), 'S');
       abbr =
@@ -25,12 +25,12 @@ class EpisodeCodeBadge extends StatelessWidget {
       abbr = abbr.replaceAllMapped(RegExp(r'(S)(\d)(?!\d)'), (match) {
         return '${match.group(1)}0${match.group(2)}';
       });
-      label = '$abbr E${episode.toString().padLeft(2, '0')}';
-    } else {
-      label =
-          'S${season.toString().padLeft(2, '0')} E${episode.toString().padLeft(2, '0')}';
+      return [abbr, number];
     }
-
-    return MediaBadge(label);
+    return ['S${season.toString().padLeft(2, '0')}', number];
   }
+
+  @override
+  Widget build(BuildContext context) =>
+      MediaBadge(lines(season, episode, seasonName).join(' '));
 }

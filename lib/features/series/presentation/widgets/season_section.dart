@@ -231,6 +231,8 @@ class _SeasonEpisodesState extends ConsumerState<_SeasonEpisodes> {
               key: ValueKey((detail.id, season.seasonNumber, ep.episodeNumber)),
               episode: ep,
               isBatchRelease: _batchReleases[index],
+              season: season.seasonNumber,
+              seasonName: detail.isAnime ? season.name : null,
               isWatched: watchedInSeason.contains(ep.episodeNumber),
               onToggle: trackedShow != null && canMarkEpisodes
                   ? (watched) {

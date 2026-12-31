@@ -318,6 +318,7 @@ class _LibraryCollectionScreenState<T>
           key: ValueKey(s.status),
           title: s.label,
           count: items.length,
+          color: libraryStatusLook(s.status).$2,
           size: size,
           onSeeAll: () => setState(() => _status = s.status),
           children: [
@@ -359,17 +360,15 @@ class _LibraryCollectionScreenState<T>
 /// Copertine per riga in «Tutti»: le altre si raggiungono con «Vedi tutti».
 const _rowCap = 20;
 
-/// Misure delle copertine di «Tutti», le stesse della pagina Tutti di Cerca.
+/// Misure delle copertine di «Tutti», le stesse delle righe e di Cerca.
 class LibraryPosterSize {
   const LibraryPosterSize(this.width, this.height, this.textHeight);
   final double width, height, textHeight;
 
   static LibraryPosterSize of(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
-    final width =
-        ((MediaQuery.sizeOf(context).width - 56) / 3).clamp(100.0, 170.0);
     return LibraryPosterSize(
-        width, width * .85, scale.scale(15 * 1.25 + 13 * 1.4) + 12);
+        108, 92, scale.scale(15) * 1.25 + scale.scale(13) * 1.4 + 12);
   }
 }
 
@@ -446,7 +445,11 @@ class LibraryPosterRow extends StatelessWidget {
     required this.size,
     required this.onSeeAll,
     required this.children,
+    this.color,
   });
+
+  /// Colore dello stato nella striscia accanto al titolo.
+  final Color? color;
 
   final String title;
   final int count;
@@ -467,20 +470,22 @@ class LibraryPosterRow extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text.rich(
-                    TextSpan(text: title, children: [
-                      TextSpan(
-                          text: '  $count',
-                          style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0)),
-                    ]),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  child: LibrarySectionLabel(
+                      color: color,
+                      child: Text.rich(
+                        TextSpan(text: title, children: [
+                          TextSpan(
+                              text: '  $count',
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0)),
+                        ]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      )),
                 ),
               ),
               IconButton(
@@ -656,19 +661,24 @@ class LibraryPosterCard extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.subtitleSemantics,
   });
 
   final LibraryPosterSize size;
   final Widget thumbnail;
   final String title;
   final String? subtitle;
+
+  /// Testo da leggere al posto di [subtitle] quando contiene sigle.
+  final String? subtitleSemantics;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: [title, if (subtitle != null) subtitle].join(', '),
+      label: [title, if (subtitle != null) subtitleSemantics ?? subtitle]
+          .join(', '),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -718,6 +728,7 @@ class LibraryListRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.subtitleSemantics,
     this.progress,
     this.footer,
   });
@@ -725,6 +736,9 @@ class LibraryListRow extends StatelessWidget {
   final Widget thumbnail;
   final String title;
   final String? subtitle;
+
+  /// Testo da leggere al posto di [subtitle] quando contiene sigle.
+  final String? subtitleSemantics;
   final double? progress;
 
   /// Dato aggiuntivo sotto il sottotitolo, ad esempio il voto personale.
@@ -740,25 +754,18 @@ class LibraryListRow extends StatelessWidget {
       title: title,
       thumbnail: thumbnail,
       onTap: onTap,
-      details: subtitle == null && progress == null && footer == null
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, semanticsLabel: subtitleSemantics),
+      footer: progress == null && footer == null
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (subtitle != null)
-                  Text(subtitle,
-                      style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                          height: 1.4)),
-                if (progress != null) ...[
-                  const SizedBox(height: 8),
-                  LibraryProgressBar(value: progress),
-                ],
-                if (footer != null) ...[
+                if (progress != null) LibraryProgressBar(value: progress),
+                if (progress != null && footer != null)
                   const SizedBox(height: 6),
-                  footer,
-                ],
+                if (footer != null) footer,
               ],
             ),
     );

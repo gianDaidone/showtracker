@@ -82,7 +82,7 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
@@ -92,7 +92,7 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
                   final (label, date) = row.label!;
                   return Padding(
                       key: row.key,
-                      padding: const EdgeInsets.only(top: 10, bottom: 12),
+                      padding: const EdgeInsets.only(top: 16, bottom: 6),
                       child: Semantics(
                           header: true,
                           container: true,
@@ -120,12 +120,12 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
                       left: 5,
                       top: 0,
                       bottom: last ? null : 0,
-                      height: last ? 36 : null,
+                      height: last ? 32 : null,
                       width: 2,
                       child: const ColoredBox(color: AppColors.accent)),
                   Positioned(
                       left: 1,
-                      top: 31,
+                      top: 27,
                       child: Container(
                           width: 10,
                           height: 10,
@@ -133,7 +133,7 @@ class ReleaseTimeline<T extends Object> extends StatelessWidget {
                               shape: BoxShape.circle,
                               color: AppColors.accent))),
                   Padding(
-                      padding: const EdgeInsets.only(left: 20, bottom: 12),
+                      padding: const EdgeInsets.only(left: 20, bottom: 8),
                       child: cardBuilder(context, item)),
                 ]);
               },

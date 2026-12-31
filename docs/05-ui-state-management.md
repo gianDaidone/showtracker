@@ -109,15 +109,23 @@ ShowTrackerApp → MaterialApp.router → GoRouter
   ed etichette, la copertina e la riga. Il campo filtro è sempre visibile.
   `LibraryStatusChip` mostra icona e colore di `libraryStatusLook` e il
   conteggio in una pill. Con «Tutti» ogni stato non vuoto è una
-  `LibraryPosterRow`: copertine 111×94 dp come Cerca Tutti, al massimo 20, poi
+  `LibraryPosterRow`: copertine 108×92 dp come le righe e Cerca Tutti, al
+  massimo 20, con la striscia del colore di stato accanto al titolo, poi
   «Vedi tutti». Con uno stato scelto la lista è verticale con `LibraryListRow`
   su `LibraryMediaCard`, senza freccia. `StatusMessage` è condiviso con Cerca.
 - `LibraryMediaCard` usa immagini di altezza indipendente dai metadati.
   La panoramica occupa il 58% della larghezza dello schermo in altezza
   (216–290 dp). Le righe usano 108×92 dp, le uscite 88×60 dp. Sotto 360 dp
-  le larghezze diventano 76 e 64 dp. Titoli e dettagli possono andare a capo.
-  Nelle liste il titolo e la miniatura partono dalla stessa quota. Il centro
-  della spunta resta allineato al centro dell’immagine anche sulle righe alte.
+  le larghezze diventano 76 e 64 dp.
+  La riga ha la stessa struttura in Serie, Film, Giochi, librerie, Cerca ed
+  episodi: immagine, poi titolo, `subtitle` grigio e `footer` allineato al
+  fondo dell'immagine; a destra `badge` a righe impilate con l'azione sotto.
+  Un dato assente lascia vuoto il suo posto e non sposta gli altri. `details`
+  serve solo alla panoramica e alle uscite. Il titolo può andare a capo, il
+  `subtitle` resta su una riga.
+  `LibrarySectionTitle` e `LibrarySectionLabel` mostrano il titolo di sezione
+  con la striscia del colore di stato (`libraryStatusLook`). In Uscita e Cerca
+  non la usano: giorni e categorie non sono stati.
   In Uscita riusa la riga comune anche per gli episodi con orario preciso.
   Le sigle delle console mantengono il nome completo per la lettura vocale.
   `MediaCheck`

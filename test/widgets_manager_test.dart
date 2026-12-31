@@ -93,7 +93,8 @@ void main() {
           return watching;
         }),
         upcomingEpisodesProvider.overrideWith((ref) async => upcoming),
-        seasonEpisodeCountsProvider(1).overrideWith((ref) async => counts),
+        for (final id in [1, 2, 3])
+          seasonEpisodeCountsProvider(id).overrideWith((ref) async => counts),
         for (final season in [1, 2, 3, 4, 5])
           seasonDetailProvider(showId: 42, seasonNumber: season)
               .overrideWith((ref) {
@@ -233,6 +234,35 @@ void main() {
     expect(
         saved['marathon_mark_uri'], 'homeWidget://mark_watched?id=1&s=1&e=4');
     expect(saved['marathon_image'], '');
+  });
+
+  test('sceglie l\'uscita più recente fra le sole serie attive', () async {
+    final now = DateTime.now();
+    ShowWithWatchedEpisodes item(int id, {required int aired, int seen = 1}) =>
+        ShowWithWatchedEpisodes(
+          show: _show(title: 'Serie $id').copyWith(
+              id: id, lastWatchedAt: Value(now.subtract(Duration(days: seen)))),
+          watchedBySeason: const {
+            1: {1}
+          },
+          nextAiredAt: now.subtract(Duration(days: aired)),
+        );
+    watching = [
+      item(3, aired: 1, seen: 60),
+      item(2, aired: 40),
+      item(1, aired: 5),
+    ];
+    await ShowTrackerWidgetsManager.updateWidgets(container: container);
+    expect(saved['marathon_title'], 'Serie 1');
+    expect(
+        saved['marathon_mark_uri'], 'homeWidget://mark_watched?id=1&s=1&e=2');
+
+    watching = [item(3, aired: 1, seen: 60)];
+    container.invalidate(visibleWatchingShowsProvider);
+    await ShowTrackerWidgetsManager.updateWidgets(container: container);
+    expect(saved['marathon_title'], 'Nessuna novità');
+    expect(saved['marathon_mark_uri'], '');
+    expect(saved['marathon_show_id'], '');
   });
 
   test('completion summaries never become mark-watched actions', () async {

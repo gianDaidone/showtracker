@@ -1,3 +1,5 @@
+import '../../../../core/widgets/library_collection.dart'
+    show libraryStatusLook;
 import '../../../../core/widgets/library_media_card.dart';
 import '../../../../core/widgets/media_image.dart';
 import 'package:flutter/material.dart';
@@ -25,8 +27,12 @@ class NextEpisodeCard extends ConsumerStatefulWidget {
       {super.key,
       required this.showData,
       this.featured = false,
-      this.sectionStart = false});
+      this.sectionStart = false,
+      this.underTitle = false});
   final bool featured, sectionStart;
+
+  /// Prima riga sotto un titolo di sezione disegnato dalla lista.
+  final bool underTitle;
 
   @override
   ConsumerState<NextEpisodeCard> createState() => _NextEpisodeCardState();
@@ -336,10 +342,31 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
 
     final backdrop = widget.featured ? detail?.backdropUrl : null;
     final url = backdrop ?? imageUrl;
+    final backlogPill = backlog > 0 ? _BacklogPill(backlog) : null;
+    final progress = seasonTotal != null && seasonTotal >= nextEp
+        ? LinearProgressIndicator(
+            value: seasonWatched / seasonTotal,
+            minHeight: 3,
+            color: AppColors.accent,
+            backgroundColor: AppColors.textSecondary.withAlpha(55),
+            borderRadius: const BorderRadius.all(Radius.circular(2)),
+            trackGap: 0,
+            stopIndicatorRadius: 0,
+            semanticsLabel: seasonWatched == 1
+                ? 'Un episodio visto su $seasonTotal'
+                : '$seasonWatched episodi visti su $seasonTotal',
+          )
+        : null;
+    const missingData = Text(
+      'Dati anime incompleti: aggiorna online per segnare episodi.',
+      maxLines: 6,
+      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+    );
     return LibraryMediaCard(
         title: show.title,
         kicker: widget.featured ? 'PROSSIMO EPISODIO' : null,
         section: widget.sectionStart ? 'In visione' : null,
+        sectionColor: libraryStatusLook(MediaStatus.watching).$2,
         thumbnail: url == null
             ? const _ImageFallback()
             : MediaImage(
@@ -370,88 +397,60 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
             context.push('/series/detail/${show.tmdbId}');
           }
         },
-        details: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+        badge: EpisodeCodeBadge.lines(nextSeason, nextEp, seasonName),
+        margin: widget.underTitle
+            ? LibraryMediaCard.underTitleMargin
+            : LibraryMediaCard.rowMargin,
+        subtitle: animeDataMissing
+            ? missingData
+            : episodeTitle == null
+                ? null
+                : Text(episodeTitle),
+        footer: progress == null && backlogPill == null
+            ? null
+            : _ProgressLine(progress: progress, pill: backlogPill),
+        details: !widget.featured
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  EpisodeCodeBadge(
-                    season: nextSeason,
-                    episode: nextEp,
-                    seasonName: seasonName,
-                  ),
-                  if (backlog > 0)
-                    Semantics(
-                      label: backlog == 1
-                          ? 'Un episodio arretrato oltre a questo'
-                          : '$backlog episodi arretrati oltre a questo',
-                      excludeSemantics: true,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withAlpha(35),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            '+$backlog ep',
-                            style: const TextStyle(
-                              color: AppColors.accent,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      EpisodeCodeBadge(
+                        season: nextSeason,
+                        episode: nextEp,
+                        seasonName: seasonName,
                       ),
+                      if (backlogPill != null) backlogPill,
+                    ],
+                  ),
+                  if (animeDataMissing) ...[
+                    const SizedBox(height: 5),
+                    missingData,
+                  ],
+                  if (episodeTitle != null) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      episodeTitle,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ],
+                  if (progress != null) ...[
+                    const SizedBox(height: 8),
+                    progress,
+                  ],
                 ],
               ),
-              if (animeDataMissing) ...[
-                const SizedBox(height: 5),
-                const Text(
-                  'Dati anime incompleti: aggiorna online per segnare episodi.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-              if (episodeTitle != null) ...[
-                const SizedBox(height: 5),
-                Text(
-                  episodeTitle,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              if (seasonTotal != null && seasonTotal >= nextEp) ...[
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: seasonWatched / seasonTotal,
-                  minHeight: 3,
-                  color: AppColors.accent,
-                  backgroundColor: AppColors.textSecondary.withAlpha(55),
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                  trackGap: 0,
-                  stopIndicatorRadius: 0,
-                  semanticsLabel: seasonWatched == 1
-                      ? 'Un episodio visto su $seasonTotal'
-                      : '$seasonWatched episodi visti su $seasonTotal',
-                ),
-              ],
-            ]),
         action: MediaCheck(
             featured: widget.featured && !animeDataMissing,
             label: animeDataMissing
@@ -461,6 +460,61 @@ class _NextEpisodeCardState extends ConsumerState<NextEpisodeCard> {
             onTap: animeDataMissing || _markState != _MarkState.idle
                 ? null
                 : () => _markWatched(nextSeason, nextEp)));
+  }
+}
+
+/// Arretrati oltre al prossimo episodio.
+class _BacklogPill extends StatelessWidget {
+  const _BacklogPill(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: count == 1
+            ? 'Un episodio arretrato oltre a questo'
+            : '$count episodi arretrati oltre a questo',
+        excludeSemantics: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.accent.withAlpha(35),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            child: Text(
+              '+$count ep',
+              style: const TextStyle(
+                color: AppColors.accent,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Barra e arretrati sulla stessa riga; con testo grande uno sotto l'altra.
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({this.progress, this.pill});
+  final Widget? progress, pill;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = progress ?? const SizedBox.shrink();
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        bar,
+        if (pill != null) ...[const SizedBox(height: 6), pill!],
+      ]);
+    }
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 20),
+      child: Row(children: [
+        Expanded(child: bar),
+        if (pill != null) ...[const SizedBox(width: 8), pill!],
+      ]),
+    );
   }
 }
 
@@ -685,7 +739,7 @@ class NextEpisodeSkeletonCard extends StatelessWidget {
                 child: const ColoredBox(color: AppColors.divider),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

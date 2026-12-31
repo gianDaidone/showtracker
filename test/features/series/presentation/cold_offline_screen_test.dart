@@ -101,8 +101,9 @@ void main() {
               await settleHome(app, tester, anime: true);
               expect(find.text('Non visti da tempo (1)'), findsOneWidget);
               expect(find.byType(NextEpisodeCard), findsOneWidget);
-              expect(find.text('S01 P2 E01'), findsOneWidget);
-              expect(find.text('S02 E01'), findsNothing);
+              expect(find.text('S01 P2'), findsOneWidget);
+              expect(find.text('E01'), findsOneWidget);
+              expect(find.text('S02'), findsNothing);
               expect(find.text('Il secondo cour'), findsOneWidget);
               await openDetail(app, tester);
               expect(find.text('Anime salvato'), findsWidgets);

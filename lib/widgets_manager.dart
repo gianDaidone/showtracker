@@ -227,7 +227,16 @@ class ShowTrackerWidgetsManager {
     final auth = c.read(authControllerProvider).value;
     final canEnrich =
         auth is AuthenticatedWithSession || auth is AuthenticatedWithManualKey;
-    for (final showData in watching) {
+    // Stessa scelta della card grande: solo serie attive, uscita più recente.
+    final (:active, :inactive) = splitByActivity(watching);
+    if (inactive.any((s) =>
+        s.show.totalEpisodes == null ||
+        s.watchedCount < s.show.totalEpisodes!)) {
+      // Restano episodi, ma solo di serie ferme: non si è «in pari».
+      snapshot['marathon_title'] = 'Nessuna novità';
+      snapshot['marathon_episode_title'] = 'Riprendi una serie.';
+    }
+    for (final showData in active) {
       final show = showData.show;
       final counts = await c.readFuture(
         seasonEpisodeCountsProvider(show.id).future,

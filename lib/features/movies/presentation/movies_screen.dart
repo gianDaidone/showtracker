@@ -10,6 +10,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/library_header_link.dart';
+import '../../../core/widgets/library_collection.dart' show libraryStatusLook;
 import '../../../core/widgets/library_media_card.dart';
 import '../../../core/widgets/release_timeline.dart';
 import '../providers/movies_providers.dart';
@@ -270,29 +271,30 @@ class _WatchlistMovieCardState extends ConsumerState<_WatchlistMovieCard> {
     final movie = widget.movie;
     final year = movie.releaseYear ?? movie.releaseDate?.year;
     final added = DateFormat('dd/MM/yyyy').format(movie.addedAt.toLocal());
+    final addedLine = MediaMetric(Icons.playlist_add_rounded, added,
+        semanticsLabel: 'Aggiunto il $added');
     return LibraryMediaCard(
       kicker: widget.featured ? 'DA VEDERE' : null,
       section: widget.sectionStart ? 'In lista' : null,
+      sectionColor: libraryStatusLook(MediaStatus.planToWatch).$2,
       title: movie.title,
       thumbnail: _Poster(path: movie.posterPath),
       onTap: () => context.push('/movies/detail/${movie.tmdbId}'),
-      details: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (year != null) ...[MediaBadge('$year'), const SizedBox(height: 6)],
-          Row(children: [
-            const Icon(Icons.playlist_add_rounded,
-                size: 16, color: AppColors.textSecondary),
-            const SizedBox(width: 4),
-            Flexible(
-                child: Text(added,
-                    semanticsLabel: 'Aggiunto il $added',
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 14))),
-          ]),
-        ],
-      ),
+      badge: [if (year != null) '$year'],
+      footer: addedLine,
+      details: !widget.featured
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (year != null) ...[
+                  MediaBadge('$year'),
+                  const SizedBox(height: 6),
+                ],
+                addedLine,
+              ],
+            ),
       action: MediaCheck(
           featured: widget.featured,
           label: 'Segna film come visto',

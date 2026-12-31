@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/library_media_card.dart';
 import '../../../core/widgets/library_header_link.dart';
 import '../../../core/widgets/release_timeline.dart';
+import '../data/watch_next_rules.dart';
 import '../providers/series_providers.dart';
 import 'widgets/next_episode_card.dart';
 import 'widgets/upcoming_episode_card.dart';
@@ -67,7 +69,7 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
     final visibleAsync = ref.watch(visibleWatchingShowsProvider);
     final visible = visibleAsync.value;
     final activeCount =
-        visible == null ? 0 : _splitByActivity(visible).active.length;
+        visible == null ? 0 : splitByActivity(visible).active.length;
     final allShowsAsync = ref.watch(trackedShowsProvider);
     final totalCount = allShowsAsync.value?.length ?? 0;
     final isLoading = allShowsAsync.isLoading && !allShowsAsync.hasValue;
@@ -112,25 +114,6 @@ class _NextEpisodesScreenState extends ConsumerState<NextEpisodesScreen>
 
 // ── Tab "Da Vedere" ───────────────────────────────────────────────────────────
 
-/// Serie viste negli ultimi 30 giorni e quelle "non viste da tempo".
-({
-  List<ShowWithWatchedEpisodes> active,
-  List<ShowWithWatchedEpisodes> inactive
-}) _splitByActivity(List<ShowWithWatchedEpisodes> shows) {
-  final threshold = DateTime.now().subtract(const Duration(days: 30));
-  final active = <ShowWithWatchedEpisodes>[];
-  final inactive = <ShowWithWatchedEpisodes>[];
-  for (final item in shows) {
-    final last = item.show.lastWatchedAt;
-    if (last != null && last.isBefore(threshold)) {
-      inactive.add(item);
-    } else {
-      active.add(item);
-    }
-  }
-  return (active: active, inactive: inactive);
-}
-
 class _DaVedereTab extends ConsumerStatefulWidget {
   const _DaVedereTab({required this.shows});
   final AsyncValue<List<ShowWithWatchedEpisodes>> shows;
@@ -165,7 +148,7 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
         ),
       ),
       data: (shows) {
-        final groups = _splitByActivity(shows);
+        final groups = splitByActivity(shows);
         final daVedere = groups.active;
         final nonVisti = groups.inactive;
         final empty = daVedere.isEmpty && nonVisti.isEmpty;
@@ -241,10 +224,9 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
             if (nonVisti.isNotEmpty) ...[
               SliverToBoxAdapter(
                 key: const ValueKey('inactive-header'),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Text('Non visti da tempo (${nonVisti.length})',
-                      style: Theme.of(context).textTheme.titleLarge),
+                child: LibrarySectionTitle(
+                  'Non visti da tempo (${nonVisti.length})',
+                  color: AppColors.textSecondary,
                 ),
               ),
               SliverList(
@@ -253,6 +235,7 @@ class _DaVedereTabState extends ConsumerState<_DaVedereTab>
                   (context, index) => NextEpisodeCard(
                     key: ValueKey(nonVisti[index].show.id),
                     showData: nonVisti[index],
+                    underTitle: index == 0,
                   ),
                   findChildIndexCallback: (key) =>
                       key is ValueKey<int> ? nonVistiIndices[key.value] : null,

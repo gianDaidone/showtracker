@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,20 +48,12 @@ class _DiscoverViewState extends ConsumerState<DiscoverView> {
         for (final t in SearchResultType.values)
           if (t != SearchResultType.game || kEnableGames) t,
       ];
-      // Le righe si dividono l'altezza disponibile, così con schermi comuni
-      // si vedono tutte senza scorrere; su schermi bassi la lista scorre.
-      return LayoutBuilder(
-        builder: (context, box) => ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 16),
-          children: [
-            for (final t in types)
-              _DiscoverRow(
-                type: t,
-                height: (box.maxHeight - 24) / types.length,
-                onSeeAll: () => widget.onSeeAll(t),
-              ),
-          ],
-        ),
+      return ListView(
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        children: [
+          for (final t in types)
+            _DiscoverRow(type: t, onSeeAll: () => widget.onSeeAll(t)),
+        ],
       );
     }
 
@@ -186,28 +176,19 @@ _Feed _watchFeed(WidgetRef ref, SearchResultType type, DiscoverList list) {
 
 class _DiscoverRow extends ConsumerWidget {
   final SearchResultType type;
-
-  /// Altezza a disposizione della riga, intestazione compresa.
-  final double height;
   final VoidCallback onSeeAll;
 
-  const _DiscoverRow(
-      {required this.type, required this.height, required this.onSeeAll});
+  const _DiscoverRow({required this.type, required this.onSeeAll});
 
   /// Titolo e anno sotto la copertina, spazi compresi.
   static double textHeight(TextScaler scale) =>
-      scale.scale(15 * 1.25 + 13 * 1.4) + 12;
+      scale.scale(15) * 1.25 + scale.scale(13) * 1.4 + 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scale = MediaQuery.textScalerOf(context);
-    final posterWidth =
-        ((MediaQuery.sizeOf(context).width - 56) / 3).clamp(100.0, 170.0);
-    final header = math.max(48.0, scale.scale(21 * 1.3)) + 4;
-    // La copertina si adatta allo spazio, entro un minimo leggibile
-    final posterHeight = (height - header - textHeight(scale) - 8)
-        .clamp(64.0, posterWidth * .85)
-        .toDouble();
+    // Stesse misure delle righe e delle librerie
+    const posterWidth = 108.0, posterHeight = 92.0;
     final rowHeight = posterHeight + textHeight(scale);
     final hasSeeds = _watchHasSeeds(ref, type);
 

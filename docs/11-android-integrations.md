@@ -59,6 +59,9 @@ Fonti:
   dipendono dall'identità del componente.
 - Listener globali osservano `visibleWatchingShowsProvider` e
   `upcomingEpisodesProvider` dopo setup e ripristino auth.
+- «Da Vedere» propone la stessa serie della card grande (`splitByActivity`): solo
+  serie attive, uscita più recente per prima. Se restano episodi soltanto in
+  «Non visti da tempo» mostra «Nessuna novità», senza azione né immagine.
 - La preparazione usa provider/regole condivisi e `seasonDetailProvider` cour-aware.
   Non chiamare direttamente stagione TMDB grezza per un anime.
 - Refresh coalescenti per container: una preparazione attiva, passaggio trailing
@@ -75,7 +78,7 @@ Fonti:
 e azzera le bitmap mancanti. I due receiver conservano nomi e chiavi.
 Da Vedere (2×2) con foto usa `widget_maratona.xml`: immagine sfumata, testo
 chiaro e freccia arancione, uguali nei due temi come la card in evidenza
-dell'app. Senza foto, con «Tutto in pari!» e nel formato minimo usa
+dell'app. Senza foto, negli stati vuoti e nel formato minimo usa
 `widget_maratona_plain.xml`, che segue il tema. Con ID valido il contenitore
 apre il dettaglio. La freccia, la variante minima e lo stato vuoto aprono
 Serie. In Uscita (4×2) riprende il primo design: due card affiancate

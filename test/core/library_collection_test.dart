@@ -15,12 +15,23 @@ const _items = <_Item>[
   (id: 4, title: 'Dark', status: MediaStatus.completed),
 ];
 
-Widget _screen(AsyncValue<List<_Item>> items, {double scale = 1}) =>
+/// Come Android 14+: i caratteri grandi crescono meno di quelli piccoli.
+class _NonLinearScaler extends TextScaler {
+  const _NonLinearScaler();
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 16 ? fontSize * 1.5 : 24 + (fontSize - 16) * .9;
+  @override
+  double get textScaleFactor => 1.5;
+}
+
+Widget _screen(AsyncValue<List<_Item>> items,
+        {double scale = 1, TextScaler? scaler}) =>
     MaterialApp(
       theme: AppTheme.dark(),
       builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
+              .copyWith(textScaler: scaler ?? TextScaler.linear(scale)),
           child: child!),
       home: LibraryCollectionScreen<_Item>(
         icon: Icons.live_tv_outlined,
@@ -144,5 +155,14 @@ void main() {
     expect(
         formatLibraryReleaseDate(DateTime(2027, 3, 6), now: now), '6 mar 2027');
     expect(formatLibraryRating(9), '9,0');
+  });
+
+  testWidgets('copertine senza overflow con la scala non lineare di Android',
+      (tester) async {
+    await tester.pumpWidget(_screen(const AsyncValue.data(_items),
+        scaler: const _NonLinearScaler()));
+    await tester.pumpAndSettle();
+    expect(find.text('poster'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

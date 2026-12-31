@@ -13,6 +13,7 @@ import '../../../core/widgets/status_message.dart';
 import '../../sync/presentation/sync_status_action.dart';
 import '../../sync/providers/metadata_recovery_provider.dart';
 import '../providers/games_providers.dart';
+import 'platform_names.dart';
 
 List<String> _decodePlatforms(String? json) {
   if (json == null) return [];
@@ -67,6 +68,7 @@ class _GamesListScreenState extends ConsumerState<GamesListScreen> {
         size: size,
         title: game.title,
         subtitle: _details(game),
+        subtitleSemantics: _details(game, full: true),
         onTap: () => context.push('/games/detail/${game.rawgId}'),
         thumbnail: _thumbnail(game),
       ),
@@ -74,6 +76,7 @@ class _GamesListScreenState extends ConsumerState<GamesListScreen> {
         title: game.title,
         // Nella lista il voto ha una riga sua, sotto le console.
         subtitle: _platforms(game),
+        subtitleSemantics: _platforms(game, full: true),
         footer: game.status == MediaStatus.completed
             ? _UserRating(rating: game.userRating)
             : null,
@@ -95,17 +98,21 @@ class _GamesListScreenState extends ConsumerState<GamesListScreen> {
 }
 
 /// Voto personale e al massimo due piattaforme.
-String? _details(TrackedGame game) {
+String? _details(TrackedGame game, {bool full = false}) {
+  final platforms = _platforms(game, full: full);
   final parts = [
     if (game.userRating != null) '★ ${formatLibraryRating(game.userRating!)}',
-    ..._decodePlatforms(game.platforms).take(2),
+    if (platforms != null) platforms,
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
 
-String? _platforms(TrackedGame game) {
+/// Sigle delle piattaforme, o nomi completi con [full] per la lettura vocale.
+String? _platforms(TrackedGame game, {bool full = false}) {
   final platforms = _decodePlatforms(game.platforms).take(2);
-  return platforms.isEmpty ? null : platforms.join(' · ');
+  return platforms.isEmpty
+      ? null
+      : platforms.map((p) => full ? p : shortPlatformName(p)).join(', ');
 }
 
 /// Voto assegnato ai giochi giocati, oppure «Senza voto».

@@ -52,9 +52,7 @@ class SearchResultTile extends StatelessWidget {
         height: size.height,
         borderRadius: 0,
       ),
-      details: year?.isNotEmpty == true
-          ? Align(alignment: Alignment.topLeft, child: MediaBadge(year!))
-          : null,
+      badge: [if (year != null && year.isNotEmpty) year],
     );
   }
 }

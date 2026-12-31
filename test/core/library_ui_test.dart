@@ -54,6 +54,9 @@ void main() {
         for (final lines in [1, 2, 6]) {
           tester.platformDispatcher.textScaleFactorTestValue =
               lines == 6 ? 2 : 1;
+          final info = Column(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < lines; i++) const Text('Info'),
+          ]);
           await tester.pumpWidget(MaterialApp(
               theme: AppTheme.dark(),
               home: Scaffold(
@@ -66,9 +69,8 @@ void main() {
                 upcoming: upcoming,
                 thumbnail:
                     const ColoredBox(key: image, color: AppColors.surface),
-                details: Column(mainAxisSize: MainAxisSize.min, children: [
-                  for (var i = 0; i < lines; i++) const Text('Info'),
-                ]),
+                details: featured || upcoming ? info : null,
+                footer: featured || upcoming ? null : info,
                 onTap: () {},
                 action: upcoming
                     ? null
@@ -82,8 +84,8 @@ void main() {
             final title =
                 find.textContaining(lines == 6 ? 'Il Signore' : 'Titolo');
             expect(tester.getTopLeft(title).dy, closeTo(rect.top, .5));
-            expect(tester.getCenter(find.byTooltip('Visto')).dy,
-                closeTo(rect.center.dy, .5));
+            expect(tester.getRect(find.byTooltip('Visto')).bottom,
+                closeTo(rect.bottom, .5));
           }
           if (!upcoming && lines < 6) {
             final y = tester.getTopLeft(find.text('Titolo')).dy;
@@ -139,4 +141,83 @@ void main() {
       expect(checked, 3);
     });
   }
+
+  testWidgets('Le righe tengono struttura e altezza con dati mancanti',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(412, 924);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    LibraryMediaCard card(String id,
+            {bool full = true, String? section, Color? color}) =>
+        LibraryMediaCard(
+          key: ValueKey(id),
+          title: id,
+          section: section,
+          sectionColor: color,
+          thumbnail: const ColoredBox(color: AppColors.surface),
+          subtitle: full ? const Text('Sottotitolo') : null,
+          footer: full ? const Text('Dato') : null,
+          badge: full ? const ['S01', 'E02'] : const [],
+          onTap: () {},
+          action: MediaCheck(featured: false, label: id, onTap: () {}),
+        );
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+            body: ListView(children: [
+          card('Prima', section: 'In visione', color: AppColors.highlight),
+          card('Completa'),
+          card('Vuota', full: false),
+        ]))));
+    Finder within(String id, Finder f) =>
+        find.descendant(of: find.byKey(ValueKey(id)), matching: f);
+    final full = tester.getRect(find.byKey(const ValueKey('Completa')));
+    final empty = tester.getRect(find.byKey(const ValueKey('Vuota')));
+    expect(full.height, 112);
+    expect(empty.height, full.height);
+    expect(tester.getCenter(find.byTooltip('Vuota')) - empty.topLeft,
+        tester.getCenter(find.byTooltip('Completa')) - full.topLeft);
+    // Titolo in alto, dato sul fondo dell'immagine, etichetta su due righe.
+    expect(tester.getRect(within('Completa', find.text('Dato'))).bottom,
+        closeTo(full.bottom - 10, .5));
+    expect(tester.getTopLeft(within('Completa', find.text('S01'))).dy,
+        lessThan(tester.getTopLeft(within('Completa', find.text('E02'))).dy));
+    final stripe = within(
+        'Prima',
+        find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == AppColors.highlight));
+    expect(tester.getTopLeft(stripe).dx, 16);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Riga completa a 320 dp e testo al 200% senza overflow',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 860);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+            body: ListView(children: [
+          LibraryMediaCard(
+            title: 'Il Signore degli Anelli',
+            section: 'Non visti da tempo (12)',
+            sectionColor: AppColors.textSecondary,
+            thumbnail: const ColoredBox(color: AppColors.surface),
+            subtitle: const Text('Il dono degli uomini'),
+            footer: const MediaMetric(Icons.star_border, '8.8/10'),
+            badge: const ['S01 P4', 'E06'],
+            onTap: () {},
+            action: MediaCheck(featured: false, label: 'Visto', onTap: () {}),
+          ),
+        ]))));
+    expect(find.bySemanticsLabel(RegExp('S01 P4 E06')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
 }

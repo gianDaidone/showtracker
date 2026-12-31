@@ -42,17 +42,23 @@ schermate di dettaglio/lista in `presentation/`.
   lista quando riceve metadati più freschi che ne cambiano la visibilità.
 - La card mostra il titolo per intero, gli arretrati aggiuntivi nel badge
   `+N ep` e una barra per gli episodi visti nella stagione o nel cour del
-  prossimo episodio. Il badge compare per conteggi positivi. La barra sta sotto
-  il titolo dell'episodio, nella colonna del testo, e richiede un totale noto
+  prossimo episodio. Il badge compare per conteggi positivi. Nelle righe
+  la barra sta in fondo alla colonna del testo, accanto al badge, e richiede un totale noto
   compatibile con il prossimo episodio. Se il riepilogo non ha un totale,
   la card usa il conteggio locale della stagione o del cour.
 - Il selettore conta le serie attive della stessa partizione visualizzata.
-  «Non visti da tempo» ha il proprio conteggio. Il primo episodio attivo
-  con indice zero usa il formato panoramico anche senza immagine.
+  «Non visti da tempo» ha il proprio conteggio.
+- La card panoramica mostra, fra le sole serie attive, quella il cui prossimo
+  episodio da vedere è uscito più di recente (`nextAiredAt`, calcolato da
+  `episodeAiredAt` sui dati locali). La scelta sta in `splitByActivity`,
+  condivisa con il widget «Da Vedere». A parità o senza date vale l'ordine della
+  lista. Le serie «Non visti da tempo» non vi compaiono mai. Il formato è
+  panoramico anche senza immagine.
   In dettaglio, stagioni, episodi e stato precedono il titolo «Episodi».
   Le azioni per il visto restano nella home, nelle righe e nel foglio episodio.
-- Le miniature hanno le stesse dimensioni di Film e Giochi. Il testo può
-  andare a capo senza ridimensionare le immagini.
+- Le miniature hanno le stesse dimensioni di Film e Giochi. Il titolo può
+  andare a capo senza ridimensionare le immagini; nelle righe il nome
+  dell'episodio resta su una riga e per intero nel foglio episodio.
 - `computeNextToWatch` prosegue dal massimo episodio visto nella massima stagione
   vista; non è un algoritmo di ricerca del primo buco nella cronologia.
 - Avanzare stagione solo con totale noto e positivo. Per cour in produzione,

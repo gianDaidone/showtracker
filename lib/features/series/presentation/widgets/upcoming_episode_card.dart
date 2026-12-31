@@ -194,7 +194,7 @@ class _UpcomingEpisodeRow extends StatelessWidget {
     return LibraryMediaCard(
       title: show.title,
       upcoming: true,
-      margin: const EdgeInsets.symmetric(vertical: 2),
+      margin: EdgeInsets.zero,
       onTap: onTap,
       thumbnail: posterPath == null
           ? const _ImageFallback()

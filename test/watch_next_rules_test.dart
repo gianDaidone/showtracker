@@ -471,4 +471,55 @@ void main() {
       expect(aired(26, '2027-01-02'), 196);
     });
   });
+
+  group('episodeAiredAt', () {
+    final airing = DateTime(2026, 12, 27, 15);
+    List<NormalizedAnimeSeason> cour(int nextEpisode) => [
+          NormalizedAnimeSeason(
+            seasonNumber: 1,
+            tmdbSeasonNumber: 1,
+            anilistId: 7,
+            episodeCount: 12,
+            status: 'RELEASING',
+            nextAiringEpisode: AniListNextAiring(
+              episode: nextEpisode,
+              airingAt: airing.millisecondsSinceEpoch ~/ 1000,
+              timeUntilAiring: 0,
+            ),
+            streamingEpisodes: const [],
+          ),
+        ];
+    DateTime? at(
+      int episode, {
+      List<CachedEpisode> cached = const [],
+      TrackedShow? show,
+      List<NormalizedAnimeSeason>? anime,
+    }) =>
+        episodeAiredAt(
+          show: show ?? _show(),
+          season: 1,
+          episode: episode,
+          cached: cached,
+          animeSeasonsData: anime,
+        );
+
+    test('preferisce la data in cache, poi il puntatore della serie', () {
+      final pointer = _show(
+          nextEpisodeSeason: 1,
+          nextEpisodeNumber: 3,
+          nextEpisodeAirDate: DateTime(2026, 12, 20, 9));
+      expect(at(3, cached: [_cached(1, 3, '2026-12-19')], show: pointer),
+          DateTime(2026, 12, 19));
+      expect(at(3, cached: [_cached(1, 3, null)], show: pointer),
+          DateTime(2026, 12, 20, 9));
+      expect(at(2, show: pointer), isNull);
+    });
+
+    test('anime non ancora su TMDB: data dal calendario AniList', () {
+      expect(at(4, anime: cour(4)), airing);
+      expect(at(3, anime: cour(4)), airing.subtract(const Duration(days: 7)));
+      expect(at(5, anime: cour(4)), isNull);
+      expect(at(3), isNull);
+    });
+  });
 }

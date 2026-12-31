@@ -319,6 +319,63 @@ bool? airedPerCachedEpisodes(List<CachedEpisode> cached, int episodeNumber) {
   return at.isBefore(DateTime.now());
 }
 
+/// Serie viste negli ultimi 30 giorni e quelle "non viste da tempo".
+///
+/// La prima delle attive va nella card grande e nel widget «Da Vedere»: è quella il cui episodio da
+/// vedere è uscito più di recente. Le altre restano nell'ordine della lista.
+({List<ShowWithWatchedEpisodes> active, List<ShowWithWatchedEpisodes> inactive})
+    splitByActivity(List<ShowWithWatchedEpisodes> shows) {
+  final threshold = DateTime.now().subtract(const Duration(days: 30));
+  final active = <ShowWithWatchedEpisodes>[];
+  final inactive = <ShowWithWatchedEpisodes>[];
+  for (final item in shows) {
+    final last = item.show.lastWatchedAt;
+    if (last != null && last.isBefore(threshold)) {
+      inactive.add(item);
+    } else {
+      active.add(item);
+    }
+  }
+  var latest = 0;
+  for (var i = 1; i < active.length; i++) {
+    final at = active[i].nextAiredAt;
+    final best = active[latest].nextAiredAt;
+    if (at != null && (best == null || at.isAfter(best))) latest = i;
+  }
+  if (latest > 0) active.insert(0, active.removeAt(latest));
+  return (active: active, inactive: inactive);
+}
+
+/// Quando è uscito l'episodio [season]x[episode], per confrontare le uscite
+/// fra serie diverse. Null se nessuna fonte locale ha una data.
+///
+/// Chiamare solo per episodi che [resolveHasAired] considera già usciti.
+DateTime? episodeAiredAt({
+  required TrackedShow show,
+  required int season,
+  required int episode,
+  required List<CachedEpisode> cached,
+  List<NormalizedAnimeSeason>? animeSeasonsData,
+}) {
+  final row = cached.where((e) => e.episodeNumber == episode).firstOrNull;
+  final cachedAt = row?.airingAt ?? DateTime.tryParse(row?.airDate ?? '');
+  if (cachedAt != null) return cachedAt;
+  if (show.nextEpisodeSeason == season && show.nextEpisodeNumber == episode) {
+    final pointerAt = show.nextEpisodeAirDate;
+    if (pointerAt != null) return pointerAt;
+  }
+  // TMDB può pubblicare un anime con un giorno di ritardo: proprio l'episodio
+  // appena uscito resterebbe senza data. La ricaviamo dal prossimo in
+  // programma su AniList, contando una settimana per episodio.
+  final next = animeSeasonsData
+      ?.where((s) => s.seasonNumber == season)
+      .firstOrNull
+      ?.nextAiringEpisode;
+  if (next == null || episode > next.episode) return null;
+  return next.airingDateTime
+      .subtract(Duration(days: 7 * (next.episode - episode)));
+}
+
 /// Esiste un cour successivo a [lastWatchedSeason] ancora in produzione?
 /// Usato per non dichiarare "completato" un anime in attesa del cour seguente.
 bool hasLaterUpcomingAnimeSeason(

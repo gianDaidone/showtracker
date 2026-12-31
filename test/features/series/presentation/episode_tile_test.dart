@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:showtracker/core/theme/app_theme.dart';
+import 'package:showtracker/core/widgets/library_media_card.dart';
 import 'package:showtracker/features/series/data/models/tmdb_episode.dart';
 import 'package:showtracker/features/series/presentation/widgets/episode_tile.dart';
 
@@ -25,8 +26,10 @@ void main() {
           isWatched: false,
           onToggle: (value) => marked = value,
         ));
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byType(MediaCheck));
     expect(marked, isTrue);
+    expect(tester.widget<MediaCheck>(find.byType(MediaCheck)).checked, isFalse);
+    expect(find.byTooltip('Segna episodio come visto'), findsOneWidget);
     expect(find.text('Il primo episodio'), findsOneWidget);
   });
 
@@ -39,14 +42,14 @@ void main() {
           isWatched: false,
           onToggle: (_) => called = true,
         ));
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(MediaCheck), findsNothing);
     expect(called, isFalse);
   });
 
   testWidgets('sola lettura non espone checkbox anche se già uscito',
       (tester) async {
     await mount(tester, EpisodeTile(episode: episode(), isWatched: true));
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(MediaCheck), findsNothing);
     final title = tester.widget<Text>(find.text('Il primo episodio'));
     expect(title.style!.decoration, TextDecoration.lineThrough);
   });
@@ -60,8 +63,10 @@ void main() {
           isWatched: true,
           onToggle: (value) => marked = value,
         ));
-    await tester.tap(find.byType(Checkbox));
+    await tester.tap(find.byType(MediaCheck));
     expect(marked, isFalse);
+    expect(tester.widget<MediaCheck>(find.byType(MediaCheck)).checked, isTrue);
+    expect(find.byTooltip('Segna episodio come non visto'), findsOneWidget);
   });
 
   testWidgets('tap sul titolo apre il dettaglio senza cambiare il visto',

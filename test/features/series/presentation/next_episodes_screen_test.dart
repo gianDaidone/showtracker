@@ -438,6 +438,101 @@ void main() {
     expect(toggle, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('la card grande segue l\'uscita più recente fra le serie attive',
+      (tester) async {
+    final now = DateTime.now();
+    String day(int ago) =>
+        now.subtract(Duration(days: ago)).toIso8601String().split('T').first;
+    // L'ultima aggiunta sarebbe la prima della lista.
+    final shows = [
+      (id: 1, title: 'Aggiunta per ultima', aired: 40, seen: 1, added: 0),
+      (id: 2, title: 'Uscita recente', aired: 2, seen: 1, added: 5),
+      (id: 3, title: 'Ferma da mesi', aired: 1, seen: 60, added: 9),
+    ];
+    List<TmdbEpisode> episodes(int aired) => [
+          const TmdbEpisode(
+              episodeNumber: 1, name: 'Visto', airDate: '2020-01-01'),
+          TmdbEpisode(
+              episodeNumber: 2, name: 'Uscito $aired', airDate: day(aired)),
+        ];
+    final app = (await tester.runAsync(() => AppTestHarness.create(overrides: [
+          for (final s in shows) ...[
+            showDetailProvider(s.id).overrideWith((ref) async => TmdbShowDetail(
+                  id: s.id,
+                  name: s.title,
+                  inProduction: true,
+                  numberOfEpisodes: 2,
+                  numberOfSeasons: 1,
+                  genres: const [],
+                  originCountries: const [],
+                  seasons: const [TmdbSeason(seasonNumber: 1, episodeCount: 2)],
+                )),
+            seasonDetailProvider(showId: s.id, seasonNumber: 1)
+                .overrideWith((ref) async => TmdbSeason(
+                      seasonNumber: 1,
+                      episodeCount: 2,
+                      episodes: episodes(s.aired),
+                    )),
+          ],
+        ])))!;
+    addTearDown(() => app.dispose(tester));
+    final ids = <int, int>{};
+    await tester.runAsync(() async {
+      for (final s in shows) {
+        final id = await app.db.showsDao.insertShow(TrackedShowsCompanion(
+          tmdbId: Value(s.id),
+          title: Value(s.title),
+          status: const Value(MediaStatus.watching),
+          totalEpisodes: const Value(2),
+          totalSeasons: const Value(1),
+          tmdbStatus: const Value('Returning Series'),
+          addedAt: Value(now.subtract(Duration(days: s.added))),
+        ));
+        ids[s.id] = id;
+        await app.db.showsDao.insertSeasons(id, {1: 2});
+        await app.db.showsDao.markEpisodeWatched(id, 1, 1);
+        await (app.db.update(app.db.trackedShows)
+              ..where((t) => t.id.equals(id)))
+            .write(TrackedShowsCompanion(
+                lastWatchedAt: Value(now.subtract(Duration(days: s.seen)))));
+        await app.db.cacheDao.saveSeasonEpisodes([
+          for (final e in episodes(s.aired))
+            CachedEpisodesCompanion.insert(
+              tmdbShowId: s.id,
+              seasonNumber: 1,
+              episodeNumber: e.episodeNumber,
+              name: e.name,
+              airDate: Value(e.airDate),
+              cachedAt: now,
+            ),
+        ]);
+      }
+    });
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(412, 1200);
+    addTearDown(tester.view.reset);
+    await app.pump(tester);
+    String featured() => tester
+        .widgetList<NextEpisodeCard>(find.byType(NextEpisodeCard))
+        .singleWhere((c) => c.featured)
+        .showData
+        .show
+        .title;
+    expect(featured(), 'Uscita recente');
+    expect(find.text('Da Vedere (2)'), findsOneWidget);
+    expect(find.text('Non visti da tempo (1)'), findsOneWidget);
+
+    // Visto l'episodio, la card passa alla serie attiva rimasta: quella ferma
+    // da mesi resta fuori anche se il suo episodio è più recente.
+    await tester
+        .runAsync(() => app.db.showsDao.markEpisodeWatched(ids[2]!, 1, 2));
+    await app.flush(tester);
+    expect(featured(), 'Aggiunta per ultima');
+    expect(find.text('Uscita recente'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpNarrowSeries(

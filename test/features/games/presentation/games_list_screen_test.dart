@@ -67,7 +67,7 @@ void main() {
           title: Value(entry.$2),
           status: const Value(MediaStatus.completed),
           userRating: Value(entry.$3),
-          platforms: const Value('["PC","Switch"]'),
+          platforms: const Value('["PC","Nintendo Switch"]'),
           addedAt: Value(DateTime(2026, 1, entry.$1)),
         ));
       }
@@ -83,12 +83,14 @@ void main() {
     await app.flush(tester);
     await tester.tap(find.bySemanticsLabel('Giocati, 2'));
     await app.flush(tester);
-    expect(find.text('PC · Switch'), findsNWidgets(2));
+    expect(find.text('PC, Switch'), findsNWidgets(2));
+    expect(tester.widget<Text>(find.text('PC, Switch').first).semanticsLabel,
+        'PC, Nintendo Switch');
     expect(find.text('8,5/10'), findsOneWidget);
     expect(find.text('Senza voto'), findsOneWidget);
     // Il voto sta sotto le console.
     expect(tester.getTopLeft(find.text('8,5/10')).dy,
-        greaterThan(tester.getTopLeft(find.text('PC · Switch').first).dy));
+        greaterThan(tester.getTopLeft(find.text('PC, Switch').first).dy));
     expect(tester.takeException(), isNull);
   });
 }

@@ -16,9 +16,11 @@ import '../../../core/services/app_toast.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/library_header_link.dart';
+import '../../../core/widgets/library_collection.dart' show libraryStatusLook;
 import '../../../core/widgets/library_media_card.dart';
 import '../../../core/widgets/release_timeline.dart';
 import '../providers/games_providers.dart';
+import 'platform_names.dart';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -393,13 +395,14 @@ class _GiocatiTabState extends ConsumerState<_GiocatiTab>
         // Costruiamo una lista mista con section headers
         final items = <_ListItem>[];
         if (played.isNotEmpty) {
-          items.add(_SectionItem('Completati (${played.length})'));
+          items.add(_SectionItem(
+              'Completati (${played.length})', MediaStatus.completed));
           items.addAll(played.map(_GameItem.new));
         }
         if (dropped.isNotEmpty) {
           items.add(_SectionItem(
             'Abbandonati (${dropped.length})',
-            topMargin: played.isNotEmpty,
+            MediaStatus.dropped,
           ));
           items.addAll(dropped.map(_GameItem.new));
         }
@@ -419,32 +422,13 @@ class _GiocatiTabState extends ConsumerState<_GiocatiTab>
                 itemBuilder: (_, i) {
                   final item = items[i];
                   if (item is _SectionItem) {
-                    final isCompletati = item.title.startsWith('Completati');
-                    final color =
-                        isCompletati ? AppColors.success : AppColors.failure;
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          20, item.topMargin ? 16 : 12, 20, 8),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border:
-                              Border(left: BorderSide(color: color, width: 4)),
-                        ),
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Text(
-                          item.title,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
+                    return LibrarySectionTitle(item.title,
+                        color: libraryStatusLook(item.status).$2);
                   }
                   return _GameCard(
                     key: ValueKey((item as _GameItem).game.id),
                     game: item.game,
+                    underTitle: items[i - 1] is _SectionItem,
                   );
                 },
               ),
@@ -462,8 +446,8 @@ abstract class _ListItem {}
 
 class _SectionItem extends _ListItem {
   final String title;
-  final bool topMargin;
-  _SectionItem(this.title, {this.topMargin = false});
+  final MediaStatus status;
+  _SectionItem(this.title, this.status);
 }
 
 class _GameItem extends _ListItem {
@@ -479,8 +463,12 @@ class _GameCard extends ConsumerStatefulWidget {
       {super.key,
       required this.game,
       this.featured = false,
-      this.sectionStart = false});
+      this.sectionStart = false,
+      this.underTitle = false});
   final bool featured, sectionStart;
+
+  /// Prima riga sotto un titolo di sezione disegnato dalla lista.
+  final bool underTitle;
 
   @override
   ConsumerState<_GameCard> createState() => _GameCardState();
@@ -549,20 +537,32 @@ class _GameCardState extends ConsumerState<_GameCard> {
     return LibraryMediaCard(
         kicker: widget.featured ? 'BACKLOG' : null,
         section: widget.sectionStart ? 'Da giocare' : null,
+        sectionColor: libraryStatusLook(MediaStatus.planToWatch).$2,
         title: game.title,
         thumbnail: _Cover(url: game.coverUrl),
         onTap: () => context.push('/games/detail/${game.rawgId}'),
-        details: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (platforms.isNotEmpty || releaseYear != null) ...[
-              _GameBadges(platforms: platforms, year: releaseYear),
-              const SizedBox(height: 6),
-            ],
-            _RatingRow(game: game),
-          ],
-        ),
+        badge: [if (releaseYear != null) '$releaseYear'],
+        margin: widget.underTitle
+            ? LibraryMediaCard.underTitleMargin
+            : LibraryMediaCard.rowMargin,
+        subtitle: platforms.isEmpty
+            ? null
+            : Text(platforms.take(2).map(shortPlatformName).join(', '),
+                semanticsLabel: platforms.take(2).join(', ')),
+        footer: _RatingRow(game: game),
+        details: !widget.featured
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (platforms.isNotEmpty || releaseYear != null) ...[
+                    _GameBadges(platforms: platforms, year: releaseYear),
+                    const SizedBox(height: 6),
+                  ],
+                  _RatingRow(game: game),
+                ],
+              ),
         action: MediaCheck(
             featured: widget.featured,
             label: game.status == MediaStatus.completed ||
@@ -582,16 +582,6 @@ class _GameBadges extends StatelessWidget {
 
   const _GameBadges({required this.platforms, this.year});
 
-  static String _shortName(String platform) => switch (platform) {
-        'PlayStation 5' => 'PS5',
-        'PlayStation 4' => 'PS4',
-        'PlayStation 3' => 'PS3',
-        'Xbox Series S/X' || 'Xbox Series X/S' => 'Xbox X|S',
-        'Nintendo Switch' => 'Switch',
-        'Nintendo Switch 2' => 'Switch 2',
-        _ => platform,
-      };
-
   @override
   Widget build(BuildContext context) => Wrap(
         spacing: 5,
@@ -608,7 +598,7 @@ class _GameBadges extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Text(
-                  _shortName(platform),
+                  shortPlatformName(platform),
                   semanticsLabel: platform,
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 11),
@@ -639,40 +629,21 @@ class _RatingRow extends StatelessWidget {
       runSpacing: 4,
       children: [
         if (showPersonalRating)
-          _metric(Icons.star, '${personalRating.toStringAsFixed(1)}/10',
-              AppColors.accent),
-        if (isDropped) _metric(Icons.flag, 'Abbandonato', AppColors.failure),
+          MediaMetric(Icons.star, '${personalRating.toStringAsFixed(1)}/10',
+              color: AppColors.accent),
+        if (isDropped)
+          const MediaMetric(Icons.flag, 'Abbandonato',
+              color: AppColors.failure),
         if (showAverage)
-          _metric(Icons.star_border, '${average.toStringAsFixed(1)}/10',
-              AppColors.textSecondary),
+          MediaMetric(Icons.star_border, '${average.toStringAsFixed(1)}/10'),
         if (!showPersonalRating &&
             !isDropped &&
             playtime != null &&
             playtime > 0)
-          _metric(
-              Icons.timer_outlined, '~$playtime h', AppColors.textSecondary),
+          MediaMetric(Icons.timer_outlined, '~$playtime h'),
       ],
     );
   }
-
-  Widget _metric(IconData icon, String label, Color color) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 3),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 14,
-                fontWeight:
-                    color == AppColors.textSecondary ? null : FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      );
 }
 
 // ── Cover ─────────────────────────────────────────────────────────────────────
