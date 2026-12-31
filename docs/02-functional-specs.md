@@ -72,6 +72,8 @@ schermate di dettaglio/lista in `presentation/`.
 - `upcomingEpisodesProvider` costruisce “In Uscita” usando anche il puntatore
   denormalizzato `nextEpisode*`, disponibile offline. Per un cour anime non
   ancora su AniList il puntatore usa il giorno TMDB e la card non mostra l'orario.
+- Al ritorno in primo piano Da Vedere, In Uscita e i tab per data di film e giochi
+  si ricalcolano sui dati locali, senza rete: [05](05-ui-state-management.md).
 - Il tab “In Uscita” raggruppa le card in un'unica timeline per data locale,
   anche oltre i 30 giorni. Ogni card mostra il titolo completo della serie e
   il codice episodio. Mostra l'orario, centrato verticalmente sul lato destro,

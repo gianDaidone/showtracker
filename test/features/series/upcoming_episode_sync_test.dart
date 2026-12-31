@@ -82,6 +82,10 @@ void main() {
   bool notificationFails = false;
   bool isAnime = true;
   bool staleTmdbPointer = false;
+  bool noTmdbPointer = false;
+  bool seasonFails = false;
+  Completer<void>? tmdbGate;
+  Future<void> Function()? onSchedule;
 
   AniListNextAiring airing(int episode, DateTime date) => AniListNextAiring(
         episode: episode,
@@ -129,6 +133,10 @@ void main() {
     notificationFails = false;
     isAnime = true;
     staleTmdbPointer = false;
+    noTmdbPointer = false;
+    seasonFails = false;
+    tmdbGate = null;
+    onSchedule = null;
     notificationCalls = [];
     tmdbRequests = [];
     yuna = _Yuna();
@@ -136,6 +144,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
       notificationCalls.add(call);
       if (notificationFails) throw PlatformException(code: 'permission_denied');
+      if (call.method == 'zonedSchedule') await onSchedule?.call();
       return null;
     });
 
@@ -166,7 +175,11 @@ void main() {
       );
     client = MockClient((request) async {
       tmdbRequests.add(request.url);
+      await tmdbGate?.future;
       if (tmdbOffline) throw StateError('TMDB offline');
+      if (seasonFails && request.url.path.contains('/season/')) {
+        return http.Response('{}', 500);
+      }
       if (request.url.path == '/3/tv/100/season/1') {
         return http.Response(
             jsonEncode({
@@ -202,15 +215,17 @@ void main() {
             'seasons': [
               {'season_number': 1, 'episode_count': 12},
             ],
-            'next_episode_to_air': {
-              'season_number': 1,
-              'episode_number': staleTmdbPointer ? 8 : 9,
-              'name': 'Il prossimo episodio',
-              'air_date': (staleTmdbPointer ? yesterday : nextWeek)
-                  .toIso8601String()
-                  .split('T')
-                  .first,
-            },
+            'next_episode_to_air': noTmdbPointer
+                ? null
+                : {
+                    'season_number': 1,
+                    'episode_number': staleTmdbPointer ? 8 : 9,
+                    'name': 'Il prossimo episodio',
+                    'air_date': (staleTmdbPointer ? yesterday : nextWeek)
+                        .toIso8601String()
+                        .split('T')
+                        .first,
+                  },
           }),
           200);
     });
@@ -789,5 +804,130 @@ void main() {
     expect(await db.showsDao.getAll(), isEmpty);
     expect(notificationCalls, isEmpty);
     expect(anilist.requests, 0);
+  });
+
+  group('notifiche solo per serie attive', () {
+    TrackedShowsNotifier notifier() =>
+        container.read(trackedShowsProvider.notifier);
+    Iterable<String> methods() => notificationCalls.map((c) => c.method);
+
+    Future<void> regularSeries() async {
+      isAnime = false;
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(isAnime: Value(false)));
+    }
+
+    test('serie abbandonata durante la manutenzione', () async {
+      await regularSeries();
+      tmdbGate = Completer<void>();
+      final scan = notifier().rescheduleAllNotifications();
+      while (tmdbRequests.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await notifier().updateStatus(showId, MediaStatus.dropped);
+      tmdbGate!.complete();
+      await scan;
+
+      expect(methods(), isNot(contains('zonedSchedule')));
+      expect(methods().last, 'cancel');
+    });
+
+    test('dettaglio aperto di una serie abbandonata, completata o rimossa',
+        () async {
+      await saveCache(fresh: true);
+      final detail = await container.readFuture(showDetailProvider(100).future);
+      for (final status in [MediaStatus.dropped, MediaStatus.completed]) {
+        await db.showsDao.updateStatus(showId, status);
+        await notifier().rescheduleNotification(detail);
+      }
+      await db.showsDao.deleteShow(showId);
+      await notifier().rescheduleNotification(detail);
+
+      expect(methods(), ['cancel', 'cancel', 'cancel']);
+    });
+
+    test('serie abbandonata mentre la notifica viene pianificata', () async {
+      await saveCache(fresh: true);
+      final detail = await container.readFuture(showDetailProvider(100).future);
+      onSchedule = () => db.showsDao.updateStatus(showId, MediaStatus.dropped);
+      await notifier().rescheduleNotification(detail);
+
+      expect(methods(), ['zonedSchedule', 'cancel']);
+    });
+
+    test('serie in pausa mantiene la notifica', () async {
+      await saveCache(fresh: true);
+      await db.showsDao.updateStatus(showId, MediaStatus.paused);
+      final detail = await container.readFuture(showDetailProvider(100).future);
+      await notifier().rescheduleNotification(detail);
+
+      expect(methods(), ['zonedSchedule']);
+    });
+
+    test('prossimo episodio non più annunciato: notifica cancellata', () async {
+      await regularSeries();
+      noTmdbPointer = true;
+      await notifier().rescheduleAllNotifications();
+
+      expect(methods(), ['cancel']);
+    });
+
+    test('dati anime scaduti o incompleti non cancellano la notifica',
+        () async {
+      // AniList irraggiungibile: resta la copia ferma all'episodio 8.
+      await saveCache();
+      anilist.offline = true;
+      final stale = await container.readFuture(showDetailProvider(100).future);
+      await notifier().rescheduleNotification(stale);
+      expect(methods(), isEmpty);
+
+      // Cour segnaposto: la data viene da TMDB, che qui risponde con un errore.
+      await db.animeCacheDao.saveAnimeSeasons(100, [
+        const NormalizedAnimeSeason(
+          seasonNumber: 1,
+          tmdbSeasonNumber: 1,
+          anilistId: 200,
+          episodeCount: 8,
+          status: 'FINISHED',
+          streamingEpisodes: [],
+        ),
+        const NormalizedAnimeSeason(
+          seasonNumber: 2,
+          tmdbSeasonNumber: 1,
+          anilistId: -1,
+          episodeCount: 4,
+          status: 'FINISHED',
+          streamingEpisodes: [],
+        ),
+      ]);
+      seasonFails = true;
+      container.invalidate(animeDataProvider(100));
+      container.invalidate(showDetailProvider(100));
+      final partial =
+          await container.readFuture(showDetailProvider(100).future);
+      expect(partial.animeSeasonsData, hasLength(2));
+      await notifier().rescheduleNotification(partial);
+      expect(methods(), isEmpty);
+    });
+  });
+
+  test('una scansione successiva non riusa i dettagli tenuti vivi dalle card',
+      () async {
+    isAnime = false;
+    await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+        .write(const TrackedShowsCompanion(isAnime: Value(false)));
+    container.listen(showDetailProvider(100), (_, __) {});
+    final notifier = container.read(trackedShowsProvider.notifier);
+    staleTmdbPointer = true;
+    await container.read(showDetailProvider(100).future);
+    await notifier.rescheduleAllNotifications();
+    final requests = tmdbRequests.where((u) => u.path == '/3/tv/100').length;
+
+    noTmdbPointer = true;
+    await notifier.rescheduleAllNotifications();
+
+    expect(tmdbRequests.where((u) => u.path == '/3/tv/100').length,
+        greaterThan(requests));
+    expect((await db.showsDao.getById(showId))!.nextEpisodeNumber, isNull);
   });
 }

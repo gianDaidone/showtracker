@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/services/app_toast.dart';
+import '../../../core/services/foreground_revision.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/library_header_link.dart';
 import '../../../core/widgets/library_collection.dart' show libraryStatusLook;
@@ -25,6 +26,7 @@ class MoviesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final moviesAsync = ref.watch(trackedMoviesProvider);
+    ref.watch(foregroundRevisionProvider);
     final now = DateTime.now();
     final watchlist = moviesAsync.whenData((movies) => movies
         .where((movie) =>
@@ -187,6 +189,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
     final upcomingAsync = ref.watch(upcomingMoviesProvider);
 
     return upcomingAsync.when(
+      skipLoadingOnReload: true,
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       ),

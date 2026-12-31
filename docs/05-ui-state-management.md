@@ -35,6 +35,7 @@ Fonti: `lib/core/riverpod_utils.dart`, `lib/features/*/providers/`, `lib/main.da
 | `allSeasonEpisodeCountsProvider` | Stream condiviso conteggi; family come proiezioni |
 | `visibleWatchingShowsProvider` | Lista e conteggio Da Vedere, osservando anche cache |
 | `upcomingEpisodesProvider` | Episodi in uscita, anche per widget |
+| `foregroundRevisionProvider` | Ritorni in primo piano: va osservato da ogni lista che confronta date con «adesso» |
 | `showDiscoverProvider`, `movieDiscoverProvider`, `gameDiscoverProvider` | Liste discovery per `DiscoverList` |
 | `metadataRecoveryProvider` | Lavoro app-level per placeholder sync, separato dalla pagina QR |
 

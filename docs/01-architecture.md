@@ -90,12 +90,17 @@ Widget Android:    provider condivisi → snapshot Dart → home_widget → Kotl
 Fonti: `lib/main.dart`, `lib/core/services/startup_coordinator.dart`,
 `lib/core/database/database_provider.dart`.
 
-1. Inizializzare Flutter e notifiche/timezone prima di `runApp`.
+1. Inizializzare Flutter e notifiche/timezone prima di `runApp`. L'inizializzazione
+   delle notifiche non solleva mai: un suo errore non deve impedire l'avvio.
 2. Creare il container globale con `retry: noProviderRetry`.
 3. Passarlo a `UncontrolledProviderScope`; avviare `StartupCoordinator` dopo il primo frame.
 4. Installare il coordinatore recupero metadati senza attendere il prompt notifiche.
 5. Avviare setup widget e manutenzione in parallelo; i listener widget attendono auth.
 6. Avviare una sola scansione metadata/notifiche dopo prompt e autenticazione.
+7. Al ritorno in primo piano (`AppLifecycleListener.onShow`, non i dialoghi di
+   sistema) incrementare `foregroundRevisionProvider`; ripetere la scansione solo
+   con credenziali e se sono passate `maintenanceInterval` (6 ore) dalla precedente.
+   Una scansione rimasta sospesa viene completata prima di quella nuova.
 
 Il provider DB registra `db.close` sul dispose. Non disporre il container globale
 mentre l'app è attiva. Container di test/background hanno un ciclo di vita distinto.

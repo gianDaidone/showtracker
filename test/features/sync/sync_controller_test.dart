@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:showtracker/core/auth/rawg_auth_state.dart';
 import 'package:showtracker/core/auth/auth_state.dart';
+import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/features/games/data/rawg_service.dart';
 import 'package:showtracker/features/series/data/tmdb_service.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
@@ -135,6 +139,41 @@ void main() {
     expect(paths.length, requests);
     expect(await f.app.db.select(f.app.db.syncSessions).get(), hasLength(1));
     expect(await f.app.db.select(f.app.db.syncItems).get(), hasLength(2));
+  });
+
+  test('stato abbandonato ricevuto cancella la notifica anche senza rete',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final cancelled = <int>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'cancel') cancelled.add(call.arguments['id'] as int);
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+    final f = await setup((r) async => throw http.ClientException('offline'));
+    for (final id in [1, 2]) {
+      await f.app.db.showsDao.insertShow(TrackedShowsCompanion.insert(
+        tmdbId: id,
+        title: 'Serie $id',
+        status: MediaStatus.watching,
+        addedAt: DateTime(2020),
+      ));
+    }
+    await f.controller.receive(wire(SyncPayload(movies: {}, games: {}, shows: {
+      '1': ShowSyncData(status: 'dropped', updatedAt: stamp, eps: {}),
+      '2': ShowSyncData(status: 'watching', updatedAt: stamp, eps: {}),
+    })));
+
+    expect(
+        (await f.app.db.showsDao.getByTmdbId(1))!.status, MediaStatus.dropped);
+    expect(cancelled, [1]);
   });
 
   test('rimozione durante fetch non ricrea il record', () async {

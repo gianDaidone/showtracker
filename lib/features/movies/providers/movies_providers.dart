@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/paged_search.dart';
+import '../../../core/services/foreground_revision.dart';
 import '../../series/providers/series_providers.dart';
 import '../data/models/tmdb_movie.dart';
 import '../data/models/tmdb_movie_detail.dart';
@@ -92,5 +93,6 @@ class TrackedMoviesNotifier extends _$TrackedMoviesNotifier {
 
 @riverpod
 Stream<List<TrackedMovy>> upcomingMovies(Ref ref) {
+  ref.watch(foregroundRevisionProvider);
   return ref.watch(moviesDaoProvider).watchUpcoming();
 }

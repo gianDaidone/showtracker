@@ -11,6 +11,7 @@ import '../../../core/constants/api_keys.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/riverpod_utils.dart';
+import '../../../core/services/notification_service.dart';
 import '../../series/data/tmdb_service.dart';
 import '../../games/data/rawg_service.dart';
 import '../../series/data/watch_next_rules.dart';
@@ -194,6 +195,7 @@ class SyncController extends Notifier<SyncProgress> {
         } finally {
           subscription.close();
         }
+        await _cancelInactiveNotifications(payload.shows.keys);
       }
       if (!ref.mounted) return;
       await _drain();
@@ -203,6 +205,17 @@ class SyncController extends Notifier<SyncProgress> {
           phase: SyncPhase.finished,
           errors: [_message(error)],
           detail: 'I dati già salvati sono conservati.'));
+    }
+  }
+
+  /// Uno stato ricevuto non passa da `updateStatus`. Subito dopo l'import e
+  /// non nel recupero dei metadati, che senza rete non arriva in fondo.
+  Future<void> _cancelInactiveNotifications(Iterable<String> tmdbIds) async {
+    for (final id in tmdbIds.map(int.tryParse).nonNulls) {
+      final show = await _store.db.showsDao.getByTmdbId(id);
+      if (show != null && !show.status.wantsEpisodeNotifications) {
+        await NotificationService.cancel(id, automatic: true);
+      }
     }
   }
 

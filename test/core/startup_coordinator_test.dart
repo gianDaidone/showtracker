@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' hide isNull;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:showtracker/core/auth/auth_state.dart';
@@ -9,6 +10,7 @@ import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/database/database_provider.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/core/services/startup_coordinator.dart';
+import 'package:showtracker/features/series/providers/series_providers.dart';
 
 import '../support/app_test_harness.dart';
 
@@ -141,5 +143,146 @@ void main() {
         .loginWithManualKey('test-only-2');
     await container.pump();
     expect(scans, 1);
+  });
+
+  group('ritorno in primo piano', () {
+    final binding = TestWidgetsFlutterBinding.instance;
+    void go(List<AppLifecycleState> states) =>
+        states.forEach(binding.handleAppLifecycleStateChanged);
+    void leaveApp() => go([
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]);
+    void returnToApp() => go([
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]);
+
+    late DateTime clock;
+    late int scans;
+    Future<void> Function() onScan = () async {};
+
+    StartupCoordinator build() {
+      clock = DateTime(2026, 1, 1, 8);
+      scans = 0;
+      final startup = StartupCoordinator(
+        container,
+        setupWidgets: () async {},
+        requestPermission: () async {},
+        refreshWidgets: () async {},
+        refreshMetadata: () {
+          scans++;
+          return onScan();
+        },
+        now: () => clock,
+      );
+      addTearDown(startup.dispose);
+      return startup;
+    }
+
+    setUp(() {
+      onScan = () async {};
+      go([AppLifecycleState.resumed]);
+    });
+
+    test('ricalcola Da Vedere e In Uscita senza modifiche al DB', () async {
+      await create(const Unauthenticated());
+      final id = await db.showsDao.insertShow(TrackedShowsCompanion.insert(
+        tmdbId: 42,
+        title: 'Serie locale',
+        status: MediaStatus.watching,
+        addedAt: DateTime(2020),
+      ));
+      await db.showsDao.insertSeasons(id, {1: 1});
+      await db.cacheDao.saveSeasonEpisodes([
+        CachedEpisodesCompanion.insert(
+            tmdbShowId: 42,
+            seasonNumber: 1,
+            episodeNumber: 1,
+            name: 'In arrivo',
+            airDate: const Value('2999-01-01'),
+            cachedAt: DateTime.now()),
+      ]);
+      await build().start();
+      var upcoming = 0;
+      container.listen(upcomingEpisodesProvider, (_, next) {
+        if (!next.isLoading) upcoming++;
+      });
+      expect(
+          await container.read(visibleWatchingShowsProvider.future), isEmpty);
+      await container.read(upcomingEpisodesProvider.future);
+      await container.pump();
+      final before = upcoming;
+
+      // Il tempo passa mentre l'app è in background: la scrittura diretta
+      // cambia l'esito del confronto senza avvisare gli stream Drift.
+      leaveApp();
+      await db.customStatement(
+          "UPDATE cached_episodes SET air_date = '2020-01-01'");
+      returnToApp();
+      await container.pump();
+
+      final visible = await container.read(visibleWatchingShowsProvider.future);
+      expect(visible.map((s) => s.show.id), [id]);
+      await container.read(upcomingEpisodesProvider.future);
+      await container.pump();
+      expect(upcoming, greaterThan(before));
+    });
+
+    test('ripete la manutenzione solo dopo alcune ore', () async {
+      await create(const AuthenticatedWithManualKey('test-only'));
+      await build().start();
+      expect(scans, 1);
+
+      clock = clock.add(const Duration(hours: 1));
+      leaveApp();
+      returnToApp();
+      await container.pump();
+      expect(scans, 1);
+
+      clock = clock.add(const Duration(hours: 6));
+      // Un dialogo di sistema non porta l'app in background.
+      go([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await container.pump();
+      expect(scans, 1);
+      leaveApp();
+      returnToApp();
+      await container.pump();
+      expect(scans, 2);
+      leaveApp();
+      returnToApp();
+      await container.pump();
+      expect(scans, 2);
+    });
+
+    test('una scansione rimasta sospesa non assorbe quella nuova', () async {
+      await create(const AuthenticatedWithManualKey('test-only'));
+      final suspended = Completer<void>();
+      onScan = () => suspended.future;
+      await build().start();
+      expect(scans, 1);
+
+      leaveApp();
+      clock = clock.add(const Duration(days: 1));
+      returnToApp();
+      await container.pump();
+      expect(scans, 1);
+      suspended.complete();
+      await container.pump();
+      expect(scans, 2);
+    });
+
+    test('nessuna manutenzione senza credenziali', () async {
+      await create(const AuthenticatedWithManualKey('test-only'));
+      await build().start();
+      await container.read(authControllerProvider.notifier).logout();
+      clock = clock.add(const Duration(days: 1));
+      leaveApp();
+      returnToApp();
+      await container.pump();
+      expect(scans, 1);
+    });
   });
 }

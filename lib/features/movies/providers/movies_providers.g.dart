@@ -176,4 +176,4 @@ final class UpcomingMoviesProvider extends $FunctionalProvider<
   }
 }
 
-String _$upcomingMoviesHash() => r'50ac20dcfcbec062e50468fda6358282ffcf6578';
+String _$upcomingMoviesHash() => r'c5101e249beb2ba37870569de27d478e2c5ff6db';

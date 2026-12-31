@@ -7,11 +7,21 @@ Fonti: `lib/core/services/notification_service.dart`,
 `lib/features/series/providers/series_providers.dart`.
 
 - `NotificationService.init` inizializza database timezone, timezone dispositivo
-  con fallback UTC se il nome non è riconosciuto, e plugin prima di `runApp`.
+  con fallback UTC se il nome non è leggibile o riconosciuto, e plugin prima di
+  `runApp`. Non solleva errori: senza notifiche l'app deve comunque aprirsi.
 - Il prompt notifiche viene dopo il primo frame; non deve bloccare setup widget
   o installazione dei listener recovery metadati.
 - `StartupCoordinator` possiede l'unico avvio della scansione completa dopo
   prompt e auth. Scansioni concorrenti condividono una Future in-flight.
+  Al ritorno nell'app la ripete solo dopo 6 ore; dalla seconda scansione i dettagli
+  vengono richiesti di nuovo, perché le card tengono vivi quelli precedenti.
+- Notifiche solo per serie che le ammettono (`wantsEpisodeNotifications`: non
+  completate né abbandonate). `_scheduleNotification` rilegge lo stato dal DB prima e
+  dopo la pianificazione e cancella se la serie non è attiva o non esiste più.
+  Cancella anche quando il prossimo episodio non è più annunciato, ma mai per dati
+  mancanti: AniList assente o scaduto, stagione non scaricata, snapshot locale.
+- Uno stato inattivo ricevuto via sync cancella la notifica subito dopo l'import.
+  Gli errori delle cancellazioni automatiche vanno solo nel log.
 - Scansione startup e notifiche provocate da aggiunta/stato/progresso sono flussi distinti.
 - Serie regolari e cour anime segnaposto: orario di riferimento 09:00; altri
   anime: timestamp AniList quando disponibile. `useExactTime` conserva il timestamp, ma il plugin usa comunque

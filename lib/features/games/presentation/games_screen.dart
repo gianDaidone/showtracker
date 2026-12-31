@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/auth/rawg_auth_state.dart';
 import '../../../core/services/app_toast.dart';
+import '../../../core/services/foreground_revision.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
@@ -250,6 +251,7 @@ class _BacklogTabState extends ConsumerState<_BacklogTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.watch(foregroundRevisionProvider);
     final gamesAsync = ref.watch(trackedGamesProvider);
 
     return gamesAsync.when(
@@ -311,6 +313,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.watch(foregroundRevisionProvider);
     final gamesAsync = ref.watch(trackedGamesProvider);
 
     return gamesAsync.when(

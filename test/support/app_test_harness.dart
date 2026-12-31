@@ -140,6 +140,7 @@ class AppTestHarness {
 
   Future<void> dispose(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
+    _startup?.dispose();
     container.dispose();
     client.close();
     await tester.runAsync(db.close);

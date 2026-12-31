@@ -14,6 +14,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/paged_search.dart';
 import '../../../core/riverpod_utils.dart';
 import '../../../core/services/app_toast.dart';
+import '../../../core/services/foreground_revision.dart';
 import '../../../core/services/notification_service.dart';
 import '../data/anilist_service.dart';
 import '../data/anime_data_merger.dart';
@@ -390,12 +391,17 @@ class _NextEpisodeInfo {
   final DateTime? airDate;
   final bool exactTime;
 
+  /// L'episodio manca perché i dati non erano disponibili, non perché non sia
+  /// annunciato: non autorizza a cancellare la notifica già pianificata.
+  final bool unavailable;
+
   const _NextEpisodeInfo({
     this.season,
     this.episode,
     this.name,
     this.airDate,
     this.exactTime = false,
+    this.unavailable = false,
   });
 
   bool get isKnown => season != null && episode != null;
@@ -835,8 +841,10 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
 
   Future<void> removeShow(int dbId) async {
     final show = await ref.read(showsDaoProvider).getById(dbId);
-    if (show != null) await NotificationService.cancel(show.tmdbId);
     await ref.read(showsDaoProvider).deleteShow(dbId);
+    // Dopo la rimozione: una pianificazione in corso rilegge il DB e, se la
+    // serie esistesse ancora, lascerebbe la sua notifica.
+    if (show != null) await NotificationService.cancel(show.tmdbId);
   }
 
   Future<void> updateStatus(int dbId, MediaStatus status) async {
@@ -844,7 +852,7 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
     await ref.read(showsDaoProvider).updateStatus(dbId, status);
     if (show == null) return;
 
-    if (status == MediaStatus.completed || status == MediaStatus.dropped) {
+    if (!status.wantsEpisodeNotifications) {
       await NotificationService.cancel(show.tmdbId);
     } else {
       try {
@@ -987,11 +995,24 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
     }
   }
 
+  /// Fa richiedere di nuovo il dettaglio, senza svuotare le cache persistite.
+  Future<void> _renewDetail(TrackedShow show) async {
+    final animeExpired = show.isAnime &&
+        await ref
+                .read(animeCacheDaoProvider)
+                .getFreshAnimeSeasons(show.tmdbId) ==
+            null;
+    ref.invalidate(rawShowDetailProvider(show.tmdbId));
+    if (animeExpired) ref.invalidate(animeDataProvider(show.tmdbId));
+    ref.invalidate(showDetailProvider(show.tmdbId));
+  }
+
   /// Reschedules notifications for every actively-tracked show. Acts as a
   /// safety net on app startup: if a previous schedule attempt silently
   /// skipped because TMDB's `next_episode_to_air` was still pointing at the
   /// just-aired episode, this re-runs the logic with now-current data.
   Future<void>? _rescheduleInFlight;
+  bool _rescheduledOnce = false;
 
   Future<void> rescheduleAllNotifications() =>
       _rescheduleInFlight ??= _rescheduleOnce().whenComplete(() {
@@ -999,18 +1020,20 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       });
 
   Future<void> _rescheduleOnce() async {
+    // All'avvio le card hanno appena caricato i dettagli e la scansione li
+    // riusa. Ore dopo le stesse card li tengono ancora vivi: vanno richiesti.
+    final renew = _rescheduledOnce;
+    _rescheduledOnce = true;
     // Questa funzione ora funge anche da background worker per aggiornare
     // il database locale (architettura offline-first).
     final shows = await ref.read(showsDaoProvider).getAll();
-    final eligibleShows = shows
-        .where((s) =>
-            s.status != MediaStatus.completed &&
-            s.status != MediaStatus.dropped)
-        .toList();
+    final eligibleShows =
+        shows.where((s) => s.status.wantsEpisodeNotifications).toList();
 
     for (int i = 0; i < eligibleShows.length; i++) {
       final show = eligibleShows[i];
       try {
+        if (renew) await _renewDetail(show);
         final detail =
             await ref.readFuture(showDetailProvider(show.tmdbId).future);
         // Aggiorna anche il database con il prossimo episodio, ma non cancellare la cache!
@@ -1047,7 +1070,9 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
     if (detail.isAnime) {
       // Senza dati AniList non inventiamo un orario: le 09:00 di TMDB sono
       // sbagliate per quasi tutti gli anime (di solito escono la sera JST).
-      if (detail.animeSeasonsData == null) return const _NextEpisodeInfo();
+      if (detail.animeSeasonsData == null) {
+        return const _NextEpisodeInfo(unavailable: true);
+      }
       for (final animeSeason in detail.animeSeasonsData!) {
         final nextAiring = animeSeason.nextAiringEpisode;
         if (nextAiring != null && nextAiring.airingDateTime.isAfter(now)) {
@@ -1062,7 +1087,7 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       final unmapped = firstUnairedPlaceholderEpisode(detail, now);
       if (unmapped == null) return const _NextEpisodeInfo();
       return await _firstFutureEpisode(detail.id, unmapped.$1, now) ??
-          const _NextEpisodeInfo();
+          const _NextEpisodeInfo(unavailable: true);
     }
 
     final tmdbNext = detail.nextEpisodeToAir;
@@ -1128,7 +1153,25 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
   Future<void> _scheduleNotification(TmdbShowDetail detail) async {
     if (detail.isLocalSnapshot) return;
     final next = await _resolveNextEpisode(detail);
-    if (!next.isKnown || next.airDate == null) return;
+    if (!ref.mounted) return;
+    // Il dettaglio può essere arrivato molto dopo: fa fede lo stato attuale.
+    if (!await _wantsNotifications(detail.id)) {
+      await NotificationService.cancel(detail.id, automatic: true);
+      return;
+    }
+    if (!next.isKnown || next.airDate == null) {
+      // Un calendario AniList scaduto non dimostra che l'episodio sia sparito.
+      final reliable = !next.unavailable &&
+          (!detail.isAnime ||
+              await ref
+                      .read(animeCacheDaoProvider)
+                      .getFreshAnimeSeasons(detail.id) !=
+                  null);
+      if (reliable) {
+        await NotificationService.cancel(detail.id, automatic: true);
+      }
+      return;
+    }
 
     String? seasonName;
     final season =
@@ -1151,6 +1194,15 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
           ? null
           : '$kTmdbImageBase/w342${detail.posterPath}',
     );
+    // La locandina può richiedere secondi: lo stato può essere cambiato intanto.
+    if (ref.mounted && !await _wantsNotifications(detail.id)) {
+      await NotificationService.cancel(detail.id, automatic: true);
+    }
+  }
+
+  Future<bool> _wantsNotifications(int tmdbId) async {
+    final show = await ref.read(showsDaoProvider).getByTmdbId(tmdbId);
+    return show?.status.wantsEpisodeNotifications ?? false;
   }
 }
 
@@ -1229,6 +1281,7 @@ final watchNextCacheRevisionProvider =
 
 final visibleWatchingShowsProvider =
     FutureProvider.autoDispose<List<ShowWithWatchedEpisodes>>((ref) async {
+  ref.watch(foregroundRevisionProvider);
   await ref.watch(watchNextCacheRevisionProvider.future);
   final watching = await ref.watch(watchingShowsWithEpisodesProvider.future);
   if (watching.isEmpty) return [];
@@ -1317,6 +1370,7 @@ final visibleWatchingShowsProvider =
 
 @riverpod
 Future<List<UpcomingEpisodeInfo>> upcomingEpisodes(Ref ref) async {
+  ref.watch(foregroundRevisionProvider);
   final shows = await ref.watch(trackedShowsProvider.future);
 
   final today = DateTime.now();

@@ -6,6 +6,10 @@ enum MediaStatus {
   dropped,
   planToWatch;
 
+  /// Una serie conclusa o abbandonata non deve più annunciare episodi.
+  bool get wantsEpisodeNotifications =>
+      this != MediaStatus.completed && this != MediaStatus.dropped;
+
   /// Human-readable Italian label for UI display.
   String get label => switch (this) {
         MediaStatus.watching => 'In visione',

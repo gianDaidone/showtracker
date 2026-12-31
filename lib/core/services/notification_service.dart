@@ -81,19 +81,26 @@ class NotificationService {
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;');
 
+  /// Non solleva mai: `main` la attende prima di `runApp`, quindi un errore
+  /// delle notifiche lascerebbe l'app su uno schermo vuoto.
   static Future<void> init() async {
     tzdata.initializeTimeZones();
-    final tzInfo = await FlutterTimezone.getLocalTimezone();
     try {
+      final tzInfo = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(tzInfo.identifier));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Fuso orario non disponibile, uso UTC: ${e.runtimeType}');
       tz.setLocalLocation(tz.UTC);
     }
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_notification'),
-      ),
-    );
+    try {
+      await _plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('@drawable/ic_notification'),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Notifiche non disponibili: ${e.runtimeType}');
+    }
   }
 
   /// Il prompt non deve trattenere il primo frame dell'app.
@@ -229,12 +236,16 @@ class NotificationService {
     }
   }
 
-  static Future<void> cancel(int tmdbId) async {
+  /// Con [automatic] l'utente non ha chiesto nulla: un errore va solo nel log.
+  static Future<void> cancel(int tmdbId, {bool automatic = false}) async {
     _registry.remove(tmdbId);
     try {
       await _plugin.cancel(id: tmdbId);
-    } catch (_) {
-      AppToast.show('Impossibile cancellare la notifica pianificata');
+    } catch (e) {
+      debugPrint('Cancellazione notifica fallita: ${e.runtimeType}');
+      if (!automatic) {
+        AppToast.show('Impossibile cancellare la notifica pianificata');
+      }
     }
   }
 

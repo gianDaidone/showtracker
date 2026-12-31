@@ -126,6 +126,15 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 5. Riaprendo l'app dopo ore, liste e notifiche restano vecchie
 
+> **Risolto il 2026-12-31 (gruppo C).** Al ritorno in primo piano le liste per data di
+> serie, film e giochi e i widget si ricalcolano dai dati locali; la manutenzione di rete
+> riparte solo dopo 6 ore, richiedendo di nuovo i dettagli che le card tenevano in
+> memoria. Test in `startup_coordinator_test.dart`, `upcoming_episode_sync_test.dart` e
+> `library_timelines_test.dart`; provato su emulatore spostando l'orologio di 4 giorni
+> senza rete e di 7 ore con la rete. Restano due limiti: se si riapre l'app senza rete, la
+> manutenzione conta come fatta e riprova dopo altre 6 ore o al riavvio; finché l'app
+> resta aperta a schermo le liste non si aggiornano da sole.
+
 - **Dove:** `lib/core/services/startup_coordinator.dart:71-88`,
   `lib/features/series/providers/series_providers.dart:1220`.
 - **Stato:** confermato (codice). La frequenza reale dipende da quanto Android tiene
@@ -141,6 +150,14 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 - **Rischio:** basso, se limitato nel tempo. **Impegno:** piccolo.
 
 ### 6. Arrivano notifiche per serie abbandonate o completate
+
+> **Risolto il 2026-12-31 (gruppo C).** Lo stato viene riletto dal database prima e dopo
+> ogni pianificazione; se la serie non è attiva o non esiste più la notifica viene
+> cancellata. Lo stesso se il prossimo episodio non è più annunciato, ma non quando i dati
+> mancano o sono scaduti. Uno stato ricevuto via sync la cancella subito dopo
+> l'importazione, anche senza rete. Test in `upcoming_episode_sync_test.dart` e
+> `sync_controller_test.dart`; provato su emulatore con un anime aggiunto, abbandonato,
+> riaperto, messo in pausa e rimosso. La parte sync è coperta solo dai test.
 
 - **Dove:** `lib/features/series/providers/series_providers.dart:991-1017` e
   `1118-1121`, `show_detail_screen.dart:75` e `105`.
@@ -224,6 +241,11 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 - **Rischio:** basso. **Impegno:** piccolo.
 
 ### 12. Un errore nelle notifiche può impedire l'avvio
+
+> **Risolto il 2026-12-31 (gruppo C).** Un errore del fuso orario porta a UTC e uno del
+> plugin viene registrato nel log: in entrambi i casi l'app si avvia. Test in
+> `notification_init_test.dart`. Su emulatore è stato provato solo l'avvio normale: il
+> guasto non è stato riprodotto su un dispositivo.
 
 - **Dove:** `lib/main.dart:36`, `lib/core/services/notification_service.dart:84-97`.
 - **Stato:** confermato (codice) che l'errore non è gestito; **da verificare** se
@@ -364,7 +386,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | --- | --- | --- | --- | --- |
 | A — **risolto** | Non salvare numerazioni anime incomplete | 1, 2 | Basso | Piccolo |
 | B — **risolto** | Aggiornare date di film e giochi, pulsante «aggiorna» affidabile | 4, 10 | Basso | Piccolo |
-| C | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
+| C — **risolto** | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
 | D | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
 | E | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
 | F | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |

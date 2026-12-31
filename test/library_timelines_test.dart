@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:showtracker/core/auth/rawg_auth_state.dart';
 import 'package:showtracker/core/database/app_database.dart';
+import 'package:showtracker/core/services/foreground_revision.dart';
 import 'package:showtracker/core/theme/app_theme.dart';
 import 'package:showtracker/features/games/presentation/games_screen.dart';
 import 'package:showtracker/features/games/providers/games_providers.dart';
@@ -87,6 +88,53 @@ void main() {
     expect(find.text(backlogTitle), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, seed, screen, back) in [
+    ('Film', seedMovies, const MoviesScreen() as Widget, 'Da Vedere'),
+    ('Giochi', seedGames, const GamesScreen() as Widget, 'Backlog'),
+  ]) {
+    testWidgets(
+        '$name: un titolo uscito in background cambia scheda al ritorno',
+        (tester) async {
+      final app = (await tester.runAsync(() async {
+        final app = await seed();
+        // Il confronto usa DateTime.now(): una breve attesa reale lo supera.
+        // Drift salva le date al secondo.
+        final soon = DateTime.now().add(const Duration(seconds: 4));
+        await app.db.moviesDao.insertMovie(TrackedMoviesCompanion.insert(
+            tmdbId: 90,
+            title: 'Titolo uscito',
+            status: MediaStatus.planToWatch,
+            releaseDate: Value(soon),
+            addedAt: DateTime(2020)));
+        await app.db.gamesDao.insertGame(TrackedGamesCompanion.insert(
+            rawgId: 90,
+            title: 'Titolo uscito',
+            status: MediaStatus.planToWatch,
+            releaseDate: Value(soon),
+            addedAt: DateTime(2020)));
+        return app;
+      }))!;
+      addTearDown(() => app.dispose(tester));
+      await mountLibrary(tester, app, screen);
+      expect(find.text('Titolo uscito'), findsNothing);
+      await tester.tap(find.text('In Uscita'));
+      await app.flush(tester);
+      expect(find.text('Titolo uscito'), findsOneWidget);
+
+      await tester
+          .runAsync(() => Future<void>.delayed(const Duration(seconds: 4)));
+      await tester.runAsync(() async {
+        app.container.read(foregroundRevisionProvider.notifier).bump();
+        await app.container.pump();
+      });
+      await app.flush(tester);
+      expect(find.text('Titolo uscito'), findsNothing);
+      await tester.tap(find.textContaining(back).first);
+      await app.flush(tester);
+      expect(find.text('Titolo uscito'), findsOneWidget);
+    });
+  }
 
   for (final (path, filter, searchTooltip, libraryTooltip, title, seed, screen)
       in [
