@@ -6,6 +6,14 @@ import 'anilist_queue.dart';
 import 'models/anilist_media.dart';
 import '../../../core/network/api_request.dart';
 
+/// Richiesta AniList non riuscita: non dice nulla sull'esistenza del titolo.
+class AniListRequestException implements Exception {
+  const AniListRequestException();
+
+  @override
+  String toString() => 'Richiesta AniList non riuscita.';
+}
+
 class AniListService {
   static const _endpoint = 'https://graphql.anilist.co';
   static const int _maxRetries = 2;
@@ -57,6 +65,8 @@ query($search: String) {
 
   // ── Public API ────────────────────────────────────────────────────────────
 
+  /// Restituisce null solo se AniList conferma che [id] non esiste; una
+  /// richiesta fallita solleva [AniListRequestException].
   Future<AniListMedia?> fetchById(int id) {
     return _queue.enqueue(() async {
       final body = await _graphql(_detailsQuery, {'id': id});
@@ -68,7 +78,8 @@ query($search: String) {
   ///
   /// Restituisce tutti i candidati e non solo il primo: titoli come
   /// "ブラッククローバー" corrispondono sia alla serie originale sia ai suoi
-  /// seguiti, ed è il chiamante a sapere quale cerca.
+  /// seguiti, ed è il chiamante a sapere quale cerca. Una lista vuota significa
+  /// nessun risultato: se la ricerca fallisce solleva [AniListRequestException].
   Future<List<AniListMedia>> searchByTitle(String title) {
     return _queue.enqueue(() async {
       final body = await _graphql(_searchQuery, {'search': title});
@@ -79,6 +90,9 @@ query($search: String) {
   }
 
   /// Fetches up to [ids.length] entries, with the queue's built-in concurrency limit.
+  ///
+  /// Omette gli ID inesistenti, ma fallisce se fallisce anche una sola
+  /// richiesta: un elenco incompleto sposterebbe la numerazione dei cour.
   Future<List<AniListMedia>> fetchBatch(List<int> ids) async {
     final futures = ids.map(fetchById).toList();
     final results = await Future.wait(futures, eagerError: false);
@@ -111,7 +125,7 @@ query($search: String) {
         body: body,
       );
     } catch (_) {
-      return null;
+      throw const AniListRequestException();
     }
 
     // Honor the server delay in full, or stop and let the caller use its fallback.
@@ -121,18 +135,25 @@ query($search: String) {
       if (retryAfter == null ||
           retryAfter < 0 ||
           retryAfter > _maxRetryAfterSeconds) {
-        return null;
+        throw const AniListRequestException();
       }
       await Future.delayed(Duration(seconds: retryAfter));
       return _graphql(query, variables, attempt: attempt + 1);
     }
 
-    if (response.statusCode < 200 || response.statusCode >= 300) return null;
-
-    try {
-      return jsonDecode(response.body) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
+    // AniList risponde 404 quando il media richiesto non esiste.
+    if (response.statusCode == 404) return null;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw const AniListRequestException();
     }
+
+    final Map<String, dynamic> decoded;
+    try {
+      decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw const AniListRequestException();
+    }
+    if (decoded['errors'] != null) throw const AniListRequestException();
+    return decoded;
   }
 }

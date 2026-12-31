@@ -159,6 +159,10 @@ Future<List<NormalizedAnimeSeason>?> _fetchAnimeSeasons(
     // quel fallimento in "questo show non esiste su AniList".
     if (anilistIds.isNotEmpty) {
       await animeCacheDao.saveYunaIds(tmdbId, anilistIds);
+    } else {
+      // Meglio il mapping scaduto della ricerca per titolo, che trova un solo
+      // cour e sposterebbe la numerazione. Resta scaduto: si richiederà a Yuna.
+      anilistIds = await animeCacheDao.getStaleYunaIds(tmdbId) ?? const [];
     }
   }
 
@@ -211,8 +215,14 @@ Future<List<NormalizedAnimeSeason>?> _fetchAnimeSeasons(
       );
     }
   } catch (e) {
-    // Senza la ricerca supplementare il risultato resta valido: si tiene il
-    // segnaposto TMDB, come prima.
+    // Se la copia salvata conosce già un cour che qui manca, il segnaposto ne
+    // cambierebbe la numerazione: il chiamante userà quella copia.
+    final ids = seasons.map((s) => s.anilistId).toSet();
+    final saved = await animeCacheDao.getStaleAnimeSeasons(tmdbId);
+    if (saved != null && saved.any((s) => !ids.contains(s.anilistId))) {
+      rethrow;
+    }
+    // Altrimenti il risultato resta valido: si tiene il segnaposto TMDB.
     debugPrint(
         'animeData($tmdbId): ricerca stagioni non mappate fallita: ${e.runtimeType}');
   }

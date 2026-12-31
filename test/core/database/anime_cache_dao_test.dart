@@ -138,6 +138,8 @@ void main() {
         YunaCacheCompanion(
             cachedAt: Value(DateTime.now().subtract(const Duration(days: 8)))));
     expect(await db.animeCacheDao.getYunaIds(1), isNull);
+    expect(await db.animeCacheDao.getStaleYunaIds(1), [101, 102]);
+    expect(await db.animeCacheDao.getStaleYunaIds(9), isNull);
     expect(await db.animeCacheDao.getYunaIds(2), isEmpty);
   });
 

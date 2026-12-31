@@ -24,6 +24,15 @@ class AnimeCacheDao extends DatabaseAccessor<AppDatabase>
     return (jsonDecode(row.anilistIdsJson) as List<dynamic>).cast<int>();
   }
 
+  /// Come [getYunaIds] ma ignora la scadenza: fallback quando Yuna non dà
+  /// risultati, che possono significare anche servizio irraggiungibile.
+  Future<List<int>?> getStaleYunaIds(int tmdbId) async {
+    final row = await (select(yunaCache)..where((t) => t.tmdbId.equals(tmdbId)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    return (jsonDecode(row.anilistIdsJson) as List<dynamic>).cast<int>();
+  }
+
   Future<void> saveYunaIds(int tmdbId, List<int> ids) async {
     await into(yunaCache).insertOnConflictUpdate(YunaCacheCompanion(
       tmdbId: Value(tmdbId),

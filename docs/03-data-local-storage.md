@@ -70,7 +70,7 @@ I payload API non coincidono con i record DB né con il formato sync.
 
 | Contenuto | Policy effettiva |
 | --- | --- |
-| Mapping Yuna | 7 giorni, `AnimeCacheDao.getYunaIds` |
+| Mapping Yuna | 7 giorni, `AnimeCacheDao.getYunaIds`; `getStaleYunaIds` lo legge anche scaduto |
 | Episodi serie conclusa/cancellata | 30 giorni |
 | Episodi stagione corrente regolare | 1 giorno |
 | Episodi stagioni precedenti regolari | 7 giorni |

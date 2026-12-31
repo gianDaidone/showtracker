@@ -57,7 +57,10 @@ void main() {
       expect(requested, [1, 2, 3, 4]);
       pending[1].complete(_media(2));
       pending[2]
-          .complete(http.Response('{"errors":[{"message":"missing"}]}', 200));
+          .complete(http.Response(
+              '{"errors":[{"message":"Not Found.","status":404}],'
+              '"data":{"Media":null}}',
+              404));
       pending[3].complete(_media(4));
       time.flushMicrotasks();
       expect(result, [1, 2, 4]);
@@ -74,8 +77,9 @@ void main() {
         return http.Response('', 429, headers: {'retry-after': '2'});
       }));
       var completed = false;
-      service.fetchById(1).then((media) {
-        expect(media, isNull);
+      service.fetchById(1).then<void>((_) => fail('deve fallire'),
+          onError: (Object error) {
+        expect(error, isA<AniListRequestException>());
         completed = true;
       });
       time.flushMicrotasks();
@@ -124,8 +128,9 @@ void main() {
           return http.Response('', 429, headers: {'retry-after': header});
         }));
         var completed = false;
-        service.fetchById(1).then((media) {
-          expect(media, isNull);
+        service.fetchById(1).then<void>((_) => fail('deve fallire'),
+            onError: (Object error) {
+          expect(error, isA<AniListRequestException>());
           completed = true;
         });
         time.flushMicrotasks();
@@ -164,7 +169,7 @@ void main() {
     });
   });
 
-  test('ricerca con retry-after oltre budget usa il fallback vuoto', () {
+  test('ricerca con retry-after oltre budget segnala il fallimento', () {
     fakeAsync((time) {
       var requests = 0;
       final service = AniListService(client: MockClient((_) async {
@@ -172,8 +177,9 @@ void main() {
         return http.Response('', 429, headers: {'retry-after': '120'});
       }));
       var completed = false;
-      service.searchByTitle('Anime seguito').then((media) {
-        expect(media, isEmpty);
+      service.searchByTitle('Anime seguito').then<void>((_) => fail('deve fallire'),
+          onError: (Object error) {
+        expect(error, isA<AniListRequestException>());
         completed = true;
       });
       time.flushMicrotasks();
@@ -184,12 +190,36 @@ void main() {
     });
   });
 
-  test('errori trasporto, HTTP, JSON e GraphQL non producono media fittizi',
+  test('errori trasporto, HTTP, JSON e GraphQL non sembrano titoli inesistenti',
       () async {
     for (final response in [
       http.Response('', 403),
       http.Response('not-json', 200),
       http.Response('{"errors":[{"message":"outage"}]}', 200),
+    ]) {
+      final service = AniListService(client: MockClient((_) async => response));
+      try {
+        await expectLater(
+            service.fetchById(1), throwsA(isA<AniListRequestException>()));
+        await expectLater(service.fetchBatch([1, 2]),
+            throwsA(isA<AniListRequestException>()));
+      } finally {
+        service.dispose();
+      }
+    }
+    final offline = AniListService(
+        client: MockClient((_) async => throw http.ClientException('offline')));
+    try {
+      await expectLater(
+          offline.fetchById(1), throwsA(isA<AniListRequestException>()));
+    } finally {
+      offline.dispose();
+    }
+  });
+
+  test('titolo inesistente restituisce null', () async {
+    for (final response in [
+      http.Response('{"errors":[{"status":404}],"data":{"Media":null}}', 404),
       http.Response('{"data":{"Media":null}}', 200),
     ]) {
       final service = AniListService(client: MockClient((_) async => response));
@@ -198,13 +228,6 @@ void main() {
       } finally {
         service.dispose();
       }
-    }
-    final offline = AniListService(
-        client: MockClient((_) async => throw http.ClientException('offline')));
-    try {
-      expect(await offline.fetchById(1), isNull);
-    } finally {
-      offline.dispose();
     }
   });
 

@@ -69,8 +69,8 @@ dei fornitori né le loro quote aggiornate.
 | --- | --- |
 | TMDB | Non-2xx → `TmdbException` con status; 5xx messaggio di indisponibilità; apiRequest: timeout/abort 20 s, 4 MiB, no redirect; nessun retry |
 | RAWG | Non-2xx → `RawgException`; apiRequest: timeout/abort 20 s, 4 MiB, no redirect; nessun retry |
-| Yuna | Timeout 10 s; rete/status non utile/JSON inatteso → lista vuota |
-| AniList | Errori trasporto/non-2xx/JSON → null; ricerca converte assenza in lista vuota; deadline 20 s/4 MiB per tentativo; 429 fino a due retry solo se l’attesa richiesta è interpretabile e rientra nel budget di 60 s |
+| Yuna | Timeout 10 s; rete/status non utile/JSON inatteso → lista vuota, indistinguibile da «nessun mapping»: il chiamante usa prima il mapping salvato, anche scaduto |
+| AniList | Errori trasporto/non-2xx/JSON/GraphQL → `AniListRequestException`; solo 404 o `Media: null` senza errori → null (titolo inesistente); ricerca senza risultati → lista vuota; `fetchBatch` omette gli inesistenti ma fallisce se fallisce una sola richiesta; deadline 20 s/4 MiB per tentativo; 429 fino a due retry solo se l’attesa richiesta è interpretabile e rientra nel budget di 60 s |
 | Steam | Non-200 → `SteamException`; fallback trailer gestito dal provider; apiRequest: timeout/abort 20 s, 4 MiB, no redirect |
 | GitHub | Timeout 15 s; errori di trasporto → `UpdateNoConnection`; 404 → `UpdateNoReleases`; rate limit → `UpdateRateLimited`; formato inatteso → eccezione update tipizzata |
 | Download immagini widget | Timeout 10 s e condivisione Future per URL; errore → nessun nuovo file |
@@ -81,12 +81,12 @@ dei fornitori né le loro quote aggiornate.
 - Su 429, `Retry-After` espresso come intero da 0 a 60 secondi viene rispettato
   integralmente: non viene troncato. Se supera 60 secondi, è negativo o non è
   interpretabile come numero di secondi, il tentativo termina senza retry,
-  restituendo il fallback null/vuoto già previsto. Questo include formati non
+  con `AniListRequestException`. Questo include formati non
   supportati e numeri fuori intervallo, senza attese illimitate. Soltanto in
   assenza dell’header resta l’attesa predefinita di 10 secondi. Non vengono
   introdotti coordinamenti o retry esterni a `AniListQueue`.
 - Riverpod non ritenta automaticamente: `noProviderRetry` è obbligatorio.
-- Non generalizzare “ogni errore produce un'eccezione”: Yuna/AniList e contenuti
+- Non generalizzare “ogni errore produce un'eccezione”: Yuna e contenuti
   opzionali hanno contratti null/vuoto propri.
 - Per GitHub, il codice riconosce 429 o segnali di rate limit nel 403;
   un 403 generico non significa necessariamente quota esaurita.

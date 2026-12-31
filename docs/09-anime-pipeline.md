@@ -25,12 +25,15 @@
 1. Leggere la cache cour fresca con `getFreshAnimeSeasons`.
 2. Se manca, ottenere mapping TMDB→AniList da cache Yuna o `YunaService`.
    Non salvare mapping vuoti: `[]` può significare outage, non assenza definitiva.
-3. Senza mapping utile, cercare per titolo TMDB localizzato e poi originale.
+   In quel caso usare gli ID salvati anche se scaduti (`getStaleYunaIds`).
+3. Senza alcun mapping, nemmeno scaduto, cercare per titolo TMDB localizzato e poi originale.
 4. Se c'è una data TMDB, scegliere il candidato AniList con inizio più vicino
    entro ±60 giorni; senza data il codice usa il primo risultato. Non scegliere
    sempre il primo per un sequel omonimo.
 5. Caricare i media attraverso `AniListService`/`AniListQueue`. Se gli ID mappati
-   non producono media, tentare ricerca titolo e aggiornare il mapping utile.
+   non esistono, tentare ricerca titolo e aggiornare il mapping utile. Se invece
+   fallisce anche una sola richiesta, interrompere senza salvare: un elenco
+   incompleto sposterebbe i numeri dei cour e quindi i progressi.
 6. `AnimeDataMerger.merge` combina stagioni TMDB e media AniList, preferisce
    `TV`/`TV_SHORT`, usa `ONA` quando non ci sono TV idonei.
 7. Cercare stagioni rimaste placeholder (`anilistId == -1`) usando titolo e
@@ -38,6 +41,8 @@
    Lo stato di un placeholder (`isPlaceholder`) non è un verdetto AniList, anche
    per il resto di una stagione mappata in parte: uscita e arretrati seguono le
    date TMDB.
+   Se questa ricerca fallisce e la copia salvata contiene un cour che nel nuovo
+   risultato manca, conservare la copia; altrimenti tenere il segnaposto.
 8. Salvare cour normalizzati con upsert naturale. `_withAnimeSeasons` costruisce
    stagioni sintetiche e label “Parte N · …” per la UI esistente.
 
@@ -72,6 +77,8 @@ syncMetadata resta subordinato al mapping. Test in upcoming_episode_sync_test.
 
 - `animeData` tenta il refetch e poi legge `getStaleAnimeSeasons`; non perde
   la numerazione persistita soltanto perché è scaduta.
+- Un refresh riuscito a metà vale come fallito: la copia resta intera e scaduta,
+  e l'accesso successivo ritenta.
 - Senza alcuna cache può restituire null: il dettaglio grezzo non autorizza
   azioni episodio con coordinate incompatibili.
 - Su errore recuperabile TMDB, `rawShowDetailProvider` costruisce snapshot del
@@ -94,6 +101,7 @@ Autorità di lista/conteggio e regole 09:00 in [02](02-functional-specs.md).
 ## Test pertinenti
 
 - `test/features/series/anime_data_merger_test.dart`: mapping/formati/cour.
+- `test/features/series/incomplete_anime_refresh_test.dart`: errori parziali AniList/Yuna.
 - `test/features/series/upcoming_episode_sync_test.dart`: puntatore e notifiche.
 - `test/features/series/pipeline_coordination_test.dart`: fetch condivisi.
 - `test/features/series/{offline_transport,cold_offline}_test.dart`: provider reali,
