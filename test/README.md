@@ -194,7 +194,8 @@ prove native prioritarie nella [checklist GitHub](../docs/github-release-checkli
 
 `features/sync/sync_controller_test.dart` verifica pubblicazione prima del drain,
 totale unico, retry selettivo/replay, progressi e feed serie senza aprire dettagli,
-coordinate cour per ID AniList, cancellazione concorrente, checkpoint recuperabili
+coordinate cour per ID AniList, ripristino parziale e stesso ID su più cour, QR ripetuto
+dopo una rimozione, cancellazione concorrente, checkpoint recuperabili
 e nuova scansione. `sync_progress_panel_test.dart` copre navigazione e testo 200%;
 `sync_android_bridge_test.dart` copre throttle/ordine e completamento notifica.
 `core/database/migrations_test.dart` include 14→15 e conserva le prove 12/13→corrente.

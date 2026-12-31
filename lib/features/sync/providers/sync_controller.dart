@@ -12,6 +12,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/riverpod_utils.dart';
 import '../../../core/services/notification_service.dart';
+import '../../series/data/models/normalized_anime_season.dart';
 import '../../series/data/tmdb_service.dart';
 import '../../games/data/rawg_service.dart';
 import '../../series/data/watch_next_rules.dart';
@@ -185,18 +186,18 @@ class SyncController extends Notifier<SyncProgress> {
             ..orderBy([(t) => OrderingTerm.desc(t.id)])
             ..limit(1))
           .getSingleOrNull();
-      if (latest != null) {
-        _session = latest.id;
-      } else {
-        final subscription = ref.listen(syncServiceProvider, (_, __) {});
-        try {
-          _session = await subscription.read().importData(payload,
-              persistSession: true, fingerprint: fingerprint);
-        } finally {
-          subscription.close();
-        }
-        await _cancelInactiveNotifications(payload.shows.keys);
+      // Un contenuto già noto si reimporta nella stessa sessione: ripristina
+      // ciò che è stato rimosso, il resto non viene richiesto di nuovo.
+      final subscription = ref.listen(syncServiceProvider, (_, __) {});
+      try {
+        _session = await subscription.read().importData(payload,
+            persistSession: true,
+            fingerprint: fingerprint,
+            session: latest?.id);
+      } finally {
+        subscription.close();
       }
+      await _cancelInactiveNotifications(payload.shows.keys);
       if (!ref.mounted) return;
       await _drain();
     } catch (error) {
@@ -450,7 +451,7 @@ class SyncController extends Notifier<SyncProgress> {
         if (!current()) {
           throw const FormatException('Sincronizzazione interrotta. Riprova.');
         }
-        await _restoreCourProgress(item);
+        final restored = await _restoreCourProgress(item);
         if (!current()) {
           throw const FormatException('Sincronizzazione interrotta. Riprova.');
         }
@@ -496,6 +497,10 @@ class SyncController extends Notifier<SyncProgress> {
                 .rescheduleNotification(detail);
           }
         }
+        if (!restored) {
+          throw const FormatException(
+              'Alcuni progressi non sono riconciliabili. Restano conservati.');
+        }
       }
       if (!current()) {
         throw const FormatException('Sincronizzazione interrotta. Riprova.');
@@ -540,17 +545,20 @@ class SyncController extends Notifier<SyncProgress> {
     };
   }
 
-  Future<void> _restoreCourProgress(SyncItem item) async {
-    if (item.progressData == null) return;
+  /// Ripristina i cour abbinabili con certezza e lascia nel job solo gli altri.
+  /// Restituisce false se resta qualcosa in sospeso.
+  Future<bool> _restoreCourProgress(SyncItem item) async {
+    if (item.progressData == null) return true;
     final data = ShowSyncData.fromJson(
         jsonDecode(item.progressData!) as Map<String, dynamic>);
-    if (data.coordinates != 'cour' || data.eps.isEmpty) return;
+    if (data.coordinates != 'cour' || data.eps.isEmpty) return true;
     final seasons =
         await _store.db.animeCacheDao.getFreshAnimeSeasons(item.externalId);
     if (seasons == null) {
       throw const FormatException('Mapping cour non disponibile.');
     }
     final mapped = <int, Set<int>>{};
+    final pending = <String, String>{};
     for (final entry in data.eps.entries) {
       if (entry.key == '0') {
         mapped
@@ -558,15 +566,13 @@ class SyncController extends Notifier<SyncProgress> {
             .addAll(RangeUtils.expandRangeToList(entry.value));
         continue;
       }
-      final id = data.courIds[entry.key];
-      final matches =
-          seasons.where((s) => id != null && s.anilistId == id).toList();
-      if (matches.length != 1) {
-        throw const FormatException(
-            'Cour non riconciliabile. Progressi ricevuti conservati.');
+      final season = _matchCour(entry.key, data.courIds, seasons);
+      if (season == null) {
+        pending[entry.key] = entry.value;
+        continue;
       }
       mapped
-          .putIfAbsent(matches.single.seasonNumber, () => {})
+          .putIfAbsent(season, () => {})
           .addAll(RangeUtils.expandRangeToList(entry.value));
     }
     await _store.db.transaction(() async {
@@ -602,7 +608,32 @@ class SyncController extends Notifier<SyncProgress> {
           }
         }
       });
+      // Il già ripristinato esce dal job: un nuovo tentativo non deve annullare
+      // le modifiche fatte nel frattempo.
+      await _store.updateProgress(item.id, data.withEpisodes(pending));
     });
+    return pending.isEmpty;
+  }
+
+  /// Cour locale che corrisponde al cour [key] del mittente, null se incerto.
+  ///
+  /// Una voce AniList può coprire più cour: se i due dispositivi la dividono
+  /// negli stessi numeri vale il numero, altrimenti gli episodi non coincidono.
+  static int? _matchCour(String key, Map<String, int> sourceIds,
+      List<NormalizedAnimeSeason> seasons) {
+    final id = sourceIds[key];
+    if (id == null) return null;
+    final source = {
+      for (final e in sourceIds.entries)
+        if (e.value == id) int.parse(e.key)
+    };
+    final local = {
+      for (final s in seasons)
+        if (s.anilistId == id) s.seasonNumber
+    };
+    if (source.length != local.length) return null;
+    if (local.length == 1) return local.single;
+    return local.containsAll(source) ? int.parse(key) : null;
   }
 
   Future<void> _snapshot(

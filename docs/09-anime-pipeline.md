@@ -125,6 +125,7 @@ condivisi per cour, conteggi e prossimo episodio. Il commit metadata/conteggi è
 transazionale, ricontrolla l'identità locale e preserva updatedAt personale.
 Per payload v2 cour i progressi restano nel journal finché gli ID AniList non sono
 riconciliabili univocamente; un cambio di numero sintetico non cambia l'identità.
-Se uno stesso ID corrisponde a più cour o manca, il lavoro resta incompleto:
+Se uno stesso ID copre più cour vale il numero, purché i due dispositivi lo dividano
+negli stessi numeri. I cour non abbinabili restano sospesi senza bloccare gli altri:
 nessuna conversione grezza TMDB. Il formato legacy mantiene il merge numerico
 precedente, con il limite di identità descritto in [10](10-p2p-sync.md).

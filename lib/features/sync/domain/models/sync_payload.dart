@@ -61,6 +61,15 @@ class ShowSyncData {
     this.rating,
   });
 
+  ShowSyncData withEpisodes(Map<String, String> eps) => ShowSyncData(
+        coordinates: coordinates,
+        courIds: courIds,
+        status: status,
+        updatedAt: updatedAt,
+        eps: eps,
+        rating: rating,
+      );
+
   Map<String, dynamic> toJson() => {
         if (coordinates != null) 'c': coordinates,
         if (courIds.isNotEmpty) 'a': courIds,

@@ -38,19 +38,22 @@ class SyncService {
   SyncService(this._db, this._showsDao, this._gamesDao, this._moviesDao,
       this._tmdbService, this._rawgService);
 
-  Future<SyncPayload> exportData() async {
-    final showsMap = <String, ShowSyncData>{};
-    final gamesMap = <String, GameSyncData>{};
-    final moviesMap = <String, MovieSyncData>{};
-
-    // Non esportare uno snapshot che perderebbe progressi cour ancora sospesi.
+  /// Anime ancora in libreria con progressi ricevuti e non ancora abbinati:
+  /// l'export contiene solo quelli già ripristinati.
+  Future<int> pendingAnimeCount() async {
     final pending = await (_db.select(_db.syncItems)
           ..where((t) =>
               t.domain.equals('shows') &
-              t.status.isNotIn(['completed', 'removed'])))
+              t.status.isNotIn(const [
+                'completed',
+                'completed_notice',
+                'removed',
+                'removed_notice'
+              ])))
         .get();
-    final shows = await _showsDao.getAll();
-    final localIds = shows.map((s) => s.id).toSet();
+    if (pending.isEmpty) return 0;
+    final localIds = {for (final s in await _showsDao.getAll()) s.id};
+    final shows = <int>{};
     for (final item in pending) {
       if (!localIds.contains(item.localId) || item.progressData == null) {
         continue;
@@ -58,10 +61,18 @@ class SyncService {
       final data = ShowSyncData.fromJson(
           jsonDecode(item.progressData!) as Map<String, dynamic>);
       if (data.coordinates == 'cour' && data.eps.isNotEmpty) {
-        throw const FormatException(
-            'Completa il recupero dei progressi anime prima di generare un nuovo QR.');
+        shows.add(item.localId);
       }
     }
+    return shows.length;
+  }
+
+  Future<SyncPayload> exportData() async {
+    final showsMap = <String, ShowSyncData>{};
+    final gamesMap = <String, GameSyncData>{};
+    final moviesMap = <String, MovieSyncData>{};
+
+    final shows = await _showsDao.getAll();
     final animeByShow = await _db.animeCacheDao.getStaleAnimeSeasonsForShows(
         shows.where((s) => s.isAnime).map((s) => s.tmdbId));
     final watchedByShow = <int, List<TrackedEpisode>>{};
@@ -132,7 +143,9 @@ class SyncService {
   }
 
   Future<int?> importData(SyncPayload payload,
-      {bool persistSession = false, String fingerprint = ''}) async {
+      {bool persistSession = false,
+      String fingerprint = '',
+      int? session}) async {
     payload = SyncPayload.fromJson(payload.toJson());
     final hasRatings = payload.version >= 3;
     return _db.transaction(() async {
@@ -355,7 +368,7 @@ class SyncService {
       }
       if (persistSession ||
           payload.shows.values.any((s) => s.coordinates == 'cour')) {
-        return SyncJobStore(_db).record(payload, fingerprint);
+        return SyncJobStore(_db).record(payload, fingerprint, existing: session);
       }
       return null;
     });

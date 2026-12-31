@@ -28,6 +28,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
   bool _isLoading = true;
   String? _qrData;
   bool _isLocalServerActive = false;
+  int _pendingAnime = 0;
 
   // Scanning state
   bool _isProcessingScan = false;
@@ -104,12 +105,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
     try {
       final subscription = ref.listenManual(syncServiceProvider, (_, __) {});
       final SyncPayload payload;
+      final int pendingAnime;
       try {
         payload = await subscription.read().exportData();
+        pendingAnime = await subscription.read().pendingAnimeCount();
       } finally {
         subscription.close();
       }
       if (!mounted) return;
+      _pendingAnime = pendingAnime;
       final base64String = SyncCompressor.compressPayload(payload.toJson());
 
       if (base64String.length > 2000) {
@@ -236,6 +240,15 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
             style: TextStyle(
                 color: AppColors.textSecondary, fontSize: 14, height: 1.5),
           ),
+          if (_pendingAnime > 0) ...[
+            const SizedBox(height: 12),
+            Text(
+              '${_pendingAnime == 1 ? '1 anime ha' : '$_pendingAnime anime hanno'} progressi ancora da recuperare: quelli mancanti non sono in questo QR.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: AppColors.accent, fontSize: 14, height: 1.5),
+            ),
+          ],
           const SizedBox(height: 48),
 
           // QR Code Card con Glow

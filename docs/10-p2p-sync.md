@@ -174,7 +174,10 @@ I test handler non aprono socket LAN; i test recovery usano confini simulati.
   Le richieste film/giochi contemporanee sullo stesso servizio/ID condividono la
   Future in-flight, senza introdurre cache di risposte completate.
 - Il SHA-256 del JSON ordinato identifica replay della stessa sessione senza
-  conservare QR/token/chiave LAN. Il retry lavora sui soli elementi incompleti;
+  conservare QR/token/chiave LAN. Il replay riesegue l'import con le stesse regole di
+  conflitto, riusando sessione ed elementi: ripartono solo quelli il cui record locale è
+  stato ricreato (ID locale diverso), con i progressi completi del payload. Un anime
+  completato e ancora presente non viene riabbinato. Il retry lavora sui soli elementi incompleti;
   le serie fallite invalidano in modo mirato i dettagli durante il retry.
   Nuovi snapshot creano una sessione; quelle precedenti incomplete sono accessibili
   dal pannello tramite «Riprendi trasferimenti precedenti».
@@ -184,11 +187,16 @@ I test handler non aprono socket LAN; i test recovery usano confini simulati.
   La chiave RAWG assente segue il percorso differito descritto sotto.
 - I cour v2 non sono inseriti usando numeri sorgente: i progressi ricevuti restano
   nel checkpoint e vengono uniti ai visti locali solo dopo una corrispondenza
-  univoca con AniList ID. Cour divisi/ambigui o senza ID restano ritentabili;
-  nessun fallback su stagioni TMDB. Le coordinate legacy conservano il contratto
+  certa con AniList ID. Se lo stesso ID copre più cour vale il numero del cour, ma solo
+  quando mittente e ricevente usano gli stessi numeri per quell'ID; divisioni diverse e
+  cour senza ID restano ritentabili, senza fallback su stagioni TMDB.
+- Il ripristino è parziale: i cour abbinati escono da `progressData` nella stessa
+  transazione, così un retry non annulla modifiche successive. L'elemento resta
+  `failed` finché rimane qualcosa, ma conteggi e calendario vengono aggiornati. Le coordinate legacy conservano il contratto
   precedente e non possono provare identità cour fra mapping diversi.
-- Se esistono progressi cour sospesi per serie ancora presenti, l'export è fermato
-  con un messaggio esplicito: generare un QR incompleto perderebbe quei progressi.
+- I progressi cour sospesi non fermano l'export: il QR contiene quelli già ripristinati
+  e la pagina avvisa quanti anime sono incompleti (`pendingAnimeCount`). L'import fa
+  solo unioni, quindi un QR incompleto non toglie progressi a chi lo riceve.
 - La barra misura elementi elaborati (completati o non completati), il testo
   mantiene il contatore dei successi. «Sincronizzazione completata» richiede tutti
   gli elementi elaborati senza errori e gli eventuali avvisi confermati. I giochi

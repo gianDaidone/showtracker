@@ -442,7 +442,150 @@ void main() {
     expect(jsonDecode(job.progressData!)['e'], {'1': '1-4'});
     final service = f.app.container.listen(syncServiceProvider, (_, __) {});
     addTearDown(service.close);
-    await expectLater(service.read().exportData(), throwsFormatException);
+    expect((await service.read().exportData()).shows['10']!.eps, isEmpty);
+    expect(await service.read().pendingAnimeCount(), 1);
+  });
+
+  group('progressi anime via sync', () {
+    Future<http.Response> anime(http.Request r) async => http.Response(
+        jsonEncode({
+          'id': 10,
+          'name': 'Anime',
+          'number_of_seasons': 2,
+          'number_of_episodes': 24,
+          'genres': [
+            {'id': 16, 'name': 'Animation'}
+          ],
+          'origin_country': ['JP'],
+          'seasons': [
+            {'season_number': 1, 'episode_count': 12},
+            {'season_number': 2, 'episode_count': 12},
+          ],
+        }),
+        200);
+    List<NormalizedAnimeSeason> cours(List<int> ids) => [
+          for (var i = 0; i < ids.length; i++)
+            NormalizedAnimeSeason(
+                seasonNumber: i + 1,
+                tmdbSeasonNumber: i + 1,
+                anilistId: ids[i],
+                episodeCount: 12,
+                status: 'FINISHED',
+                streamingEpisodes: const []),
+        ];
+    String qr(Map<String, int> ids, Map<String, String> eps) =>
+        wire(SyncPayload(version: 2, movies: {}, games: {}, shows: {
+          '10': ShowSyncData(
+              status: 'paused',
+              updatedAt: stamp,
+              coordinates: 'cour',
+              courIds: ids,
+              eps: eps)
+        }));
+    Future<Map<int, int>> watched(AppDatabase db) async {
+      final result = <int, int>{};
+      for (final e in await db.select(db.trackedEpisodes).get()) {
+        if (e.watched) {
+          result[e.seasonNumber] = (result[e.seasonNumber] ?? 0) + 1;
+        }
+      }
+      return result;
+    }
+
+    test('stesso ID AniList su due cour uguali ripristina entrambi', () async {
+      final f = await setup(anime);
+      await f.app.db.animeCacheDao.saveAnimeSeasons(10, cours([200, 200]));
+      await f.controller
+          .receive(qr({'1': 200, '2': 200}, {'1': '1-12', '2': '1-3'}));
+      expect(await watched(f.app.db), {1: 12, 2: 3});
+      expect(f.app.container.read(syncControllerProvider).completed, 1);
+    });
+
+    test('stesso ID diviso in modo diverso resta in sospeso', () async {
+      for (final (ids, local) in [
+        ({'1': 200, '2': 200}, [200]),
+        ({'1': 200}, [200, 200]),
+      ]) {
+        final f = await setup(anime);
+        await f.app.db.animeCacheDao.saveAnimeSeasons(10, cours(local));
+        await f.controller.receive(qr(ids, {'1': '1-3'}));
+        expect(await watched(f.app.db), isEmpty);
+        expect(f.app.container.read(syncControllerProvider).failed, 1);
+      }
+    });
+
+    test('un cour segnaposto non blocca gli altri né il nuovo QR', () async {
+      final f = await setup(anime);
+      await f.app.db.animeCacheDao.saveAnimeSeasons(10, cours([200, -1]));
+      await f.controller
+          .receive(qr({'1': 200, '2': 201}, {'1': '1-12', '2': '1'}));
+
+      expect(await watched(f.app.db), {1: 12});
+      expect(f.app.container.read(syncControllerProvider).failed, 1);
+      final show = (await f.app.db.showsDao.getByTmdbId(10))!;
+      expect(await f.app.db.showsDao.getSeasonCounts(show.id), {1: 12, 2: 12});
+      final job = (await f.app.db.select(f.app.db.syncItems).get()).single;
+      expect(jsonDecode(job.progressData!)['e'], {'2': '1'});
+      final service = f.app.container.listen(syncServiceProvider, (_, __) {});
+      addTearDown(service.close);
+      expect((await service.read().exportData()).shows['10']!.eps,
+          {'1': '1-12'});
+      expect(await service.read().pendingAnimeCount(), 1);
+
+      // Il nuovo tentativo riprende solo il resto: una modifica fatta nel
+      // frattempo sui cour già ripristinati non viene annullata.
+      await f.app.db.showsDao.markEpisodeWatched(show.id, 1, 12, watched: false);
+      await f.app.db.animeCacheDao.saveAnimeSeasons(10, cours([200, 201]));
+      f.app.container.invalidate(animeDataProvider(10));
+      await f.controller.retry();
+      expect(await watched(f.app.db), {1: 11, 2: 1});
+      expect(f.app.container.read(syncControllerProvider).completed, 1);
+      expect(await service.read().pendingAnimeCount(), 0);
+    });
+
+    test('lo stesso QR ripristina un anime rimosso con tutti i progressi',
+        () async {
+      final f = await setup(anime);
+      await f.app.db.animeCacheDao.saveAnimeSeasons(10, cours([200, 201]));
+      final code = qr({'1': 200, '2': 201}, {'1': '1-12', '2': '1-2'});
+      await f.controller.receive(code);
+      final show = (await f.app.db.showsDao.getByTmdbId(10))!;
+      await f.app.db.showsDao.deleteShow(show.id);
+
+      await f.controller.receive(code);
+      expect(await watched(f.app.db), {1: 12, 2: 2});
+      expect(f.app.container.read(syncControllerProvider).completed, 1);
+      expect(await f.app.db.select(f.app.db.syncItems).get(), hasLength(1));
+    });
+  });
+
+  test('lo stesso QR ripristina un film rimosso senza duplicare il resto',
+      () async {
+    final paths = <String>[];
+    final f = await setup((r) async {
+      paths.add(r.url.path);
+      final id = int.parse(r.url.pathSegments.last);
+      return http.Response(jsonEncode({'id': id, 'title': 'Film $id'}), 200);
+    });
+    final payload = wire(movies(2));
+    await f.controller.receive(payload);
+    final removed = (await f.app.db.moviesDao.getByTmdbId(1))!;
+    await f.app.db.moviesDao.deleteMovie(removed.id);
+    final kept = (await f.app.db.moviesDao.getByTmdbId(2))!;
+    // Una modifica locale più recente del QR non deve essere annullata.
+    await f.app.db.moviesDao.updateStatus(kept.id, MediaStatus.planToWatch);
+    paths.clear();
+
+    await f.controller.receive(payload);
+
+    final back = (await f.app.db.moviesDao.getByTmdbId(1))!;
+    expect((back.title, back.status), ('Film 1', MediaStatus.completed));
+    expect((await f.app.db.moviesDao.getByTmdbId(2))!.status,
+        MediaStatus.planToWatch);
+    expect(paths.where((p) => p.endsWith('/2')), isEmpty);
+    expect(await f.app.db.select(f.app.db.syncSessions).get(), hasLength(1));
+    expect(await f.app.db.select(f.app.db.syncItems).get(), hasLength(2));
+    expect(f.app.container.read(syncControllerProvider).completed, 2);
   });
 
   test('nuova scansione mantiene recuperabili i trasferimenti precedenti',

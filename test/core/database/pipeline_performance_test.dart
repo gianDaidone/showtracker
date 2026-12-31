@@ -364,6 +364,7 @@ void main() {
           TmdbService(client), RawgService(client));
       counter.reset();
       final exported = await service.exportData();
+      expect(await service.pendingAnimeCount(), 0);
       expect(counter.selects, size == 0 ? 5 : 6);
       expect(exported.version, 2);
       expect(exported.shows, hasLength(size));

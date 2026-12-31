@@ -1,7 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:showtracker/core/auth/auth_state.dart';
 import 'package:showtracker/core/router/app_router.dart';
+import 'package:showtracker/core/database/app_database.dart';
 import '../../support/app_test_harness.dart';
 
 void main() {
@@ -25,6 +28,41 @@ void main() {
     await app.flush(tester);
     expect(find.byType(QrImageView), findsOneWidget);
     expect(calls.where((name) => name == 'start'), isEmpty);
+    expect(find.textContaining('ancora da recuperare'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('il QR si genera e avvisa se mancano progressi anime',
+      (tester) async {
+    // Senza chiave il recupero automatico non parte: scriverebbe nel DB dentro
+    // il tempo simulato del test.
+    final app = (await tester.runAsync(() => AppTestHarness.create(
+        auth: const AuthenticatedWithManualKey(''))))!;
+    addTearDown(() => app.dispose(tester));
+    await tester.runAsync(() async {
+      final id = await app.db.showsDao.insertShow(TrackedShowsCompanion.insert(
+          tmdbId: 10,
+          title: 'Anime',
+          status: MediaStatus.paused,
+          addedAt: DateTime(2020)));
+      final session = await app.db.into(app.db.syncSessions).insert(
+          SyncSessionsCompanion.insert(
+              fingerprint: 'x', createdAt: DateTime(2020)));
+      await app.db.into(app.db.syncItems).insert(SyncItemsCompanion.insert(
+          sessionId: session,
+          domain: 'shows',
+          externalId: 10,
+          localId: id,
+          status: const Value('failed'),
+          progressData: const Value(
+              '{"c":"cour","st":"paused","u":1,"e":{"1":"1"}}')));
+    });
+    await app.pump(tester);
+    app.container.read(appRouterProvider).go('/sync');
+    await app.flush(tester);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.textContaining('1 anime ha progressi ancora da recuperare'),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

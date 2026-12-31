@@ -23,8 +23,17 @@ class SyncJobStore {
           .getSingleOrNull())
       ?.id;
 
-  Future<int> record(SyncPayload payload, String fingerprint) async {
-    final session = await db.into(db.syncSessions).insert(
+  /// Registra gli elementi importati. Con [existing] riusa quella sessione:
+  /// ripartono soltanto gli elementi il cui record è stato ricreato.
+  Future<int> record(SyncPayload payload, String fingerprint,
+      {int? existing}) async {
+    final known = {
+      if (existing != null)
+        for (final item in await items(existing))
+          (item.domain, item.externalId): item
+    };
+    final session = existing ??
+        await db.into(db.syncSessions).insert(
           SyncSessionsCompanion.insert(
             fingerprint: fingerprint,
             createdAt: DateTime.now(),
@@ -66,7 +75,20 @@ class SyncJobStore {
           title: Value(games[int.parse(key)]!.title),
         ),
     ];
-    await db.batch((b) => b.insertAll(db.syncItems, rows));
+    await db.batch((b) {
+      for (final row in rows) {
+        final item = known[(row.domain.value, row.externalId.value)];
+        if (item == null) {
+          b.insert(db.syncItems, row);
+        } else if (item.localId != row.localId.value) {
+          b.update(
+              db.syncItems,
+              row.copyWith(
+                  status: const Value('pending'), error: const Value(null)),
+              where: (t) => t.id.equals(item.id));
+        }
+      }
+    });
     return session;
   }
 
@@ -84,6 +106,10 @@ class SyncJobStore {
     }
     return rows;
   }
+
+  Future<void> updateProgress(int id, ShowSyncData data) =>
+      (db.update(db.syncItems)..where((t) => t.id.equals(id))).write(
+          SyncItemsCompanion(progressData: Value(jsonEncode(data.toJson()))));
 
   Future<void> update(int id, String status, {String? title, String? error}) =>
       (db.update(db.syncItems)..where((t) => t.id.equals(id))).write(

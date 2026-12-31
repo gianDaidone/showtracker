@@ -83,6 +83,15 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 3. La sync può non ripristinare i progressi anime e bloccare i nuovi QR
 
+> **Risolto il 2026-12-31 (gruppo E).** I cour abbinabili con certezza vengono ripristinati
+> subito; nel job resta solo il resto. Due cour con lo stesso ID AniList si distinguono dal
+> numero, se i due telefoni li dividono negli stessi numeri; altrimenti restano in sospeso,
+> mentre prima potevano finire sugli episodi sbagliati. Il nuovo QR si genera sempre e
+> avvisa se mancano progressi. Test in `sync_controller_test.dart` e
+> `sync_screen_privacy_test.dart`; lo scenario B è stato provato su emulatore inquadrando un
+> QR sintetico, lo scenario A solo nei test. Limite: un cour senza ID AniList sul mittente
+> resta in sospeso, e «Riprova» non può risolverlo.
+
 - **Dove:** `lib/features/sync/providers/sync_controller.dart:530-593`,
   `lib/features/sync/services/sync_service.dart:46-64`.
 - **Stato:** confermato (test).
@@ -224,6 +233,12 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 ## Medio
 
 ### 9. Riscansionare lo stesso QR non ripristina ciò che è stato rimosso
+
+> **Risolto il 2026-12-31 (gruppo E).** Un contenuto già noto viene reimportato nella stessa
+> sessione: i titoli rimossi tornano, gli altri non vengono richiesti di nuovo e le
+> modifiche locali più recenti restano. Test in `sync_controller_test.dart`; provato su
+> emulatore rimuovendo un film e riscansionando il QR. Limite: se un anime è ancora in
+> libreria, gli episodi tolti a mano dopo il ripristino non vengono riapplicati.
 
 - **Dove:** `sync_controller.dart:182-197`. **Stato:** confermato (test).
 - **Scenario:** si rimuove per errore un film ricevuto e si riscansiona lo stesso
@@ -409,7 +424,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | B — **risolto** | Aggiornare date di film e giochi, pulsante «aggiorna» affidabile | 4, 10 | Basso | Piccolo |
 | C — **risolto** | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
 | D — **risolto** | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
-| E | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
+| E — **risolto** | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
 | F | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
 | G | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
 | H | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
