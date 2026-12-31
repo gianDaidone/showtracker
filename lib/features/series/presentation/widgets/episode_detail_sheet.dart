@@ -8,6 +8,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/app_toast.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/circle_close_button.dart';
 import '../../data/models/tmdb_episode.dart';
 import '../../providers/series_providers.dart';
 
@@ -411,19 +412,14 @@ class _ImageHeader extends StatelessWidget {
 
             // Pulsante chiudi (alto sinistra)
             Positioned(
-              top: 14,
-              left: 14,
-              child: GestureDetector(
-                onTap: onClose,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppColors.shadow.withAlpha(178),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close,
-                      color: AppColors.accent, size: 22),
-                ),
+              top: 14 - CircleCloseButton.inset(34),
+              left: 14 - CircleCloseButton.inset(34),
+              child: CircleCloseButton(
+                onPressed: onClose,
+                size: 34,
+                iconSize: 22,
+                color: AppColors.accent,
+                backgroundColor: AppColors.shadow.withAlpha(178),
               ),
             ),
           ],

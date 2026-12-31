@@ -88,96 +88,112 @@ class AnimatedRefreshButton extends StatelessWidget {
         break;
     }
 
-    return GestureDetector(
-      onTap: state == RefreshState.idle ? onPressed : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        margin: margin,
-        padding: isExpanded
-            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
-            : const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: isExpanded ? AppColors.surface : idleBackgroundColor,
-          borderRadius: BorderRadius.circular(28),
-          border: isExpanded
-              ? Border(left: BorderSide(color: borderColor, width: 3))
-              : null,
-          boxShadow: isExpanded
-              ? [
-                  BoxShadow(
-                    color: AppColors.shadow.withAlpha(50),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
+    final onTap = state == RefreshState.idle ? onPressed : null;
+    final button = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      margin: margin,
+      padding: isExpanded
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+          : const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: isExpanded ? AppColors.surface : idleBackgroundColor,
+        borderRadius: BorderRadius.circular(28),
+        border: isExpanded
+            ? Border(left: BorderSide(color: borderColor, width: 3))
+            : null,
+        boxShadow: isExpanded
+            ? [
+                BoxShadow(
+                  color: AppColors.shadow.withAlpha(50),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                )
+              ]
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Icona animata fissa a sinistra
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: SizedBox(
+              key: ValueKey(state),
+              width: 20,
+              height: 20,
+              child: Center(child: iconWidget),
+            ),
+          ),
+          // Testo animato in larghezza
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            alignment: Alignment.centerLeft,
+            child: isExpanded
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 8),
+                      Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [
+                          // Usiamo il testo più lungo nascosto per mantenere fissa la larghezza
+                          const Opacity(
+                            opacity: 0.0,
+                            child: Text(
+                              'Aggiornamento',
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            layoutBuilder: (currentChild, previousChildren) {
+                              return Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [
+                                  ...previousChildren,
+                                  if (currentChild != null) currentChild,
+                                ],
+                              );
+                            },
+                            child: Text(
+                              label,
+                              key: ValueKey(label),
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 13,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   )
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Icona animata fissa a sinistra
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: SizedBox(
-                key: ValueKey(state),
-                width: 20,
-                height: 20,
-                child: Center(child: iconWidget),
-              ),
-            ),
-            // Testo animato in larghezza
-            AnimatedSize(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              alignment: Alignment.centerLeft,
-              child: isExpanded
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(width: 8),
-                        Stack(
-                          alignment: Alignment.centerLeft,
-                          children: [
-                            // Usiamo il testo più lungo nascosto per mantenere fissa la larghezza
-                            const Opacity(
-                              opacity: 0.0,
-                              child: Text(
-                                'Aggiornamento',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              layoutBuilder: (currentChild, previousChildren) {
-                                return Stack(
-                                  alignment: Alignment.centerLeft,
-                                  children: [
-                                    ...previousChildren,
-                                    if (currentChild != null) currentChild,
-                                  ],
-                                );
-                              },
-                              child: Text(
-                                label,
-                                key: ValueKey(label),
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 13,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+
+    // Il cerchio misura 36 dp: tocco e TalkBack usano almeno 48, margini inclusi.
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      liveRegion: isExpanded,
+      label: isExpanded ? label : 'Aggiorna',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Align(widthFactor: 1, heightFactor: 1, child: button),
         ),
       ),
     );

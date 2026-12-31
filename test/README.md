@@ -55,7 +55,7 @@ la libreria SQLite del runner può restare bloccata da un altro processo.
 | Rete | `core/network/tmdb_http_client_test.dart` | Chiavi/sessione per host esatto, nessuna credenziale su host estranei, query/header/metodo/body preservati |
 | Ricerca | `core/paged_search_test.dart`, `features/search/`, `features/games/game_search_ranking_test.dart` | Debounce, paginazione concorrente/errori/retry/dispose/cache, semi/dedup/errori parziali, discovery vuota, titolo tracciato nascosto senza refetch |
 | Update | `features/update/` | Versioni, release/asset/APK, risposte anomale, timeout/rate limit, canale permessi e lifecycle; nessun download o installazione |
-| Interazioni | `features/*/presentation/` | Episodi futuri/read-only/toggle, dialog episodi precedenti (solo questo/tutti/annulla), card e conteggio Da Vedere dopo il visto, film visto/doppio tap, conferma/annulla rimozione film, filtro locale giochi |
+| Interazioni | `features/*/presentation/` | Episodi futuri/read-only/toggle, dialog episodi precedenti (solo questo/tutti/annulla), card e conteggio Da Vedere dopo il visto, film visto/doppio tap, conferma/annulla rimozione film, filtro locale giochi, errori di salvataggio e caricamento comunicati, etichette e area di tocco (`core/touch_targets_test.dart`) |
 
 Le fixture delle migrazioni sono ricavate dai DDL storici, non da un database
 corrente etichettato come vecchio. **La migrazione v7→14 non è coperta**: la storia

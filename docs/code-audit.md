@@ -312,6 +312,11 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 14. Alcuni errori non vengono comunicati
 
+> **Risolto il 2026-12-31 (gruppo G).** Voto, abbandono, ritorno al backlog ed episodi
+> non salvati mostrano lo stesso tipo di avviso di film e serie. Il foglio del voto non
+> usa più la card dopo la chiusura. Libreria e ricerca giochi non mostrano più testi
+> tecnici. Test in `games_errors_test.dart` e `season_virtualization_test.dart`.
+
 - **Dove e scenario** (confermato, codice):
   - `games_screen.dart:480-528`: se il salvataggio di voto, abbandono o ritorno al
     backlog fallisce, non appare nulla. Dopo la chiusura del foglio, `setState` è
@@ -323,6 +328,10 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 - **Rischio:** basso. **Impegno:** piccolo.
 
 ### 15. Pulsanti difficili da usare con TalkBack
+
+> **Risolto il 2026-12-31 (gruppo G).** Etichette e ruolo su aggiorna, chiudi, schermate,
+> trailer e controlli del video; area di tocco di almeno 48 dp con lo stesso aspetto. Test
+> in `touch_targets_test.dart`. La lettura con TalkBack acceso resta da provare.
 
 - **Dove:** `animated_refresh_button.dart:91`, `game_detail_screen.dart:331, 453, 573,
   771, 857`, `episode_detail_sheet.dart:416`.
@@ -431,7 +440,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | D — **risolto** | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
 | E — **risolto** | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
 | F — **risolto** | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
-| G | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
+| G — **risolto** | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
 | H | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
 | I | Codice morto e documentazione | Resto della tabella bassa | Basso | Piccolo |
 

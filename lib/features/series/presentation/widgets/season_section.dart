@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/services/app_toast.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/local_show_snapshot.dart';
 import '../../data/models/tmdb_episode.dart';
@@ -168,6 +169,29 @@ class _SeasonEpisodesState extends ConsumerState<_SeasonEpisodes> {
     ];
   }
 
+  Future<void> _toggleEpisode(int showId, int episode, bool watched) async {
+    try {
+      if (watched) {
+        await markEpisodeWatchedWithCheck(
+          context,
+          ref,
+          showId: showId,
+          targetSeason: widget.season.seasonNumber,
+          targetEpisode: episode,
+        );
+      } else {
+        await ref.read(showsDaoProvider).markEpisodeWatched(
+              showId,
+              widget.season.seasonNumber,
+              episode,
+              watched: false,
+            );
+      }
+    } catch (_) {
+      AppToast.show('Impossibile aggiornare l\'episodio');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = widget.detail;
@@ -235,24 +259,8 @@ class _SeasonEpisodesState extends ConsumerState<_SeasonEpisodes> {
               seasonName: detail.isAnime ? season.name : null,
               isWatched: watchedInSeason.contains(ep.episodeNumber),
               onToggle: trackedShow != null && canMarkEpisodes
-                  ? (watched) {
-                      if (watched) {
-                        markEpisodeWatchedWithCheck(
-                          context,
-                          ref,
-                          showId: trackedShow.id,
-                          targetSeason: season.seasonNumber,
-                          targetEpisode: ep.episodeNumber,
-                        );
-                      } else {
-                        ref.read(showsDaoProvider).markEpisodeWatched(
-                              trackedShow.id,
-                              season.seasonNumber,
-                              ep.episodeNumber,
-                              watched: false,
-                            );
-                      }
-                    }
+                  ? (watched) =>
+                      _toggleEpisode(trackedShow.id, ep.episodeNumber, watched)
                   : null,
               onTap: () => showEpisodeDetailSheet(
                 context,

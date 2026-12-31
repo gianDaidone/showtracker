@@ -13,6 +13,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/riverpod_utils.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/widgets/animated_refresh_button.dart';
+import '../../../core/widgets/circle_close_button.dart';
 import '../../../core/widgets/media_detail.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/models/game_trailer.dart';
@@ -331,16 +332,21 @@ class _ScreenshotCarouselState extends State<_ScreenshotCarousel> {
                   controller: _controller,
                   itemCount: frames.length,
                   onPageChanged: (i) => setState(() => _currentIndex = i),
-                  itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => _openViewer(i),
-                    child: _FrameCard(
-                      child: MediaImage(
-                        imageUrl: frames[i],
-                        fit: BoxFit.contain,
-                        placeholder: (_, __) => const SizedBox.shrink(),
-                        errorWidget: (_, __, ___) => const Center(
-                          child: Icon(Icons.videogame_asset,
-                              size: 48, color: AppColors.textSecondary),
+                  itemBuilder: (_, i) => Semantics(
+                    button: true,
+                    label: 'Schermata ${i + 1} di ${frames.length}, '
+                        'apri a schermo intero',
+                    child: GestureDetector(
+                      onTap: () => _openViewer(i),
+                      child: _FrameCard(
+                        child: MediaImage(
+                          imageUrl: frames[i],
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => const SizedBox.shrink(),
+                          errorWidget: (_, __, ___) => const Center(
+                            child: Icon(Icons.videogame_asset,
+                                size: 48, color: AppColors.textSecondary),
+                          ),
                         ),
                       ),
                     ),
@@ -450,21 +456,13 @@ class _ScreenshotViewerState extends State<_ScreenshotViewer> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              // Il cerchio da 36 dp resta a 12 e 8 dp dai bordi.
+              padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
               child: Row(
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.shadow.withAlpha(140),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.close,
-                          color: AppColors.textPrimary, size: 20),
-                    ),
+                  CircleCloseButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    backgroundColor: AppColors.shadow.withAlpha(140),
                   ),
                   const Spacer(),
                   if (frames.length > 1)
@@ -573,54 +571,62 @@ class _TrailerList extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: () => _open(context, trailer),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      width: cardWidth,
-                      height: imageHeight,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const ColoredBox(color: AppColors.surface),
-                          if (trailer.previewUrl != null)
-                            MediaImage(
-                              imageUrl: trailer.previewUrl!,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => const SizedBox.shrink(),
-                              errorWidget: (_, __, ___) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ColoredBox(color: AppColors.shadow.withAlpha(70)),
-                          Center(
-                            child: Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: AppColors.shadow.withAlpha(140),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: AppColors.textPrimary.withAlpha(200),
-                                    width: 1.5),
+                Semantics(
+                  button: true,
+                  label: 'Riproduci il trailer: ${trailer.name}',
+                  child: GestureDetector(
+                    onTap: () => _open(context, trailer),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: cardWidth,
+                        height: imageHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            const ColoredBox(color: AppColors.surface),
+                            if (trailer.previewUrl != null)
+                              MediaImage(
+                                imageUrl: trailer.previewUrl!,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => const SizedBox.shrink(),
+                                errorWidget: (_, __, ___) =>
+                                    const SizedBox.shrink(),
                               ),
-                              child: const Icon(Icons.play_arrow_rounded,
-                                  color: AppColors.textPrimary, size: 34),
+                            ColoredBox(color: AppColors.shadow.withAlpha(70)),
+                            Center(
+                              child: Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: AppColors.shadow.withAlpha(140),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color:
+                                          AppColors.textPrimary.withAlpha(200),
+                                      width: 1.5),
+                                ),
+                                child: const Icon(Icons.play_arrow_rounded,
+                                    color: AppColors.textPrimary, size: 34),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  trailer.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
+                // Già letto dall'etichetta dell'anteprima.
+                ExcludeSemantics(
+                  child: Text(
+                    trailer.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -731,26 +737,30 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
         children: [
           // ── Video ─────────────────────────────────────────────────────
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _failed ? null : _toggleControls,
-              child: Center(
-                child: _failed
-                    ? const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Impossibile riprodurre il trailer',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    : value.isInitialized
-                        ? AspectRatio(
-                            aspectRatio: value.aspectRatio,
-                            child: VideoPlayer(_controller),
-                          )
-                        : const CircularProgressIndicator(
-                            color: AppColors.accent),
+            child: Semantics(
+              button: !_failed,
+              label: _failed ? null : 'Mostra o nascondi i controlli',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _failed ? null : _toggleControls,
+                child: Center(
+                  child: _failed
+                      ? const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Impossibile riprodurre il trailer',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                        )
+                      : value.isInitialized
+                          ? AspectRatio(
+                              aspectRatio: value.aspectRatio,
+                              child: VideoPlayer(_controller),
+                            )
+                          : const CircularProgressIndicator(
+                              color: AppColors.accent),
+                ),
               ),
             ),
           ),
@@ -765,6 +775,8 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                   duration: const Duration(milliseconds: 200),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
+                    // Stessa azione del video sottostante, già etichettata.
+                    excludeFromSemantics: true,
                     onTap: _toggleControls,
                     child: ColoredBox(
                       color: AppColors.shadow.withAlpha(90),
@@ -773,6 +785,11 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                           Center(
                             child: IconButton(
                               iconSize: 64,
+                              tooltip: _isFinished
+                                  ? 'Riguarda'
+                                  : value.isPlaying
+                                      ? 'Pausa'
+                                      : 'Riproduci',
                               onPressed: _togglePlay,
                               icon: Icon(
                                 _isFinished
@@ -853,24 +870,14 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(6, 2, 12, 2),
                     child: Row(
                       children: [
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).pop(),
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.shadow.withAlpha(140),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.close,
-                                color: AppColors.textPrimary, size: 20),
-                          ),
+                        CircleCloseButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          backgroundColor: AppColors.shadow.withAlpha(140),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             widget.trailer.name,

@@ -258,7 +258,7 @@ class _BacklogTabState extends ConsumerState<_BacklogTab>
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       ),
-      error: (e, _) => _ErrorView(message: e.toString()),
+      error: (_, __) => const _ErrorView(),
       data: (games) {
         final now = DateTime.now();
         final backlog = games
@@ -320,7 +320,7 @@ class _InUscitaTabState extends ConsumerState<_InUscitaTab>
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       ),
-      error: (e, _) => _ErrorView(message: e.toString()),
+      error: (_, __) => const _ErrorView(),
       data: (games) {
         // In Uscita: planToWatch con data futura o TBA
         final now = DateTime.now();
@@ -384,7 +384,7 @@ class _GiocatiTabState extends ConsumerState<_GiocatiTab>
       loading: () => const Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       ),
-      error: (e, _) => _ErrorView(message: e.toString()),
+      error: (_, __) => const _ErrorView(),
       data: (games) {
         final played =
             games.where((g) => g.status == MediaStatus.completed).toList();
@@ -480,17 +480,24 @@ class _GameCard extends ConsumerStatefulWidget {
 class _GameCardState extends ConsumerState<_GameCard> {
   bool _loading = false;
 
+  Future<void> _save(Future<void> Function() write) async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      await write();
+    } catch (_) {
+      AppToast.show('Impossibile aggiornare lo stato del gioco');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _onActionTap() async {
     final game = widget.game;
     if (game.status == MediaStatus.completed ||
         game.status == MediaStatus.dropped) {
       // Reset al backlog
-      setState(() => _loading = true);
-      try {
-        await ref.read(trackedGamesProvider.notifier).resetToBacklog(game.id);
-      } finally {
-        if (mounted) setState(() => _loading = false);
-      }
+      final notifier = ref.read(trackedGamesProvider.notifier);
+      await _save(() => notifier.resetToBacklog(game.id));
     } else {
       // Apri modal voto
       if (!mounted) return;
@@ -499,34 +506,24 @@ class _GameCardState extends ConsumerState<_GameCard> {
   }
 
   Future<void> _showRatingSheet(BuildContext context, TrackedGame game) async {
+    // La card può sparire con il foglio aperto: `ref` e `context` non varrebbero.
+    final notifier = ref.read(trackedGamesProvider.notifier);
     await showModalBottomSheet<void>(
       context: context,
       // Sopra la barra di navigazione flottante della shell.
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _RatingSheet(
+      builder: (sheetContext) => _RatingSheet(
         gameName: game.title,
         coverUrl: game.coverUrl,
-        onConfirm: (rating) async {
-          Navigator.of(context, rootNavigator: true).pop();
-          setState(() => _loading = true);
-          try {
-            await ref
-                .read(trackedGamesProvider.notifier)
-                .markPlayed(game.id, rating);
-          } finally {
-            if (mounted) setState(() => _loading = false);
-          }
+        onConfirm: (rating) {
+          Navigator.of(sheetContext).pop();
+          _save(() => notifier.markPlayed(game.id, rating));
         },
-        onFold: () async {
-          Navigator.of(context, rootNavigator: true).pop();
-          setState(() => _loading = true);
-          try {
-            await ref.read(trackedGamesProvider.notifier).markFolded(game.id);
-          } finally {
-            if (mounted) setState(() => _loading = false);
-          }
+        onFold: () {
+          Navigator.of(sheetContext).pop();
+          _save(() => notifier.markFolded(game.id));
         },
       ),
     );
@@ -1150,17 +1147,16 @@ class _EmptyGiocati extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  final String message;
-  const _ErrorView({required this.message});
+  const _ErrorView();
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => const Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(24),
           child: Text(
-            'Errore:\n$message',
+            'Caricamento non riuscito. Controlla la connessione e riprova.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.failure),
+            style: TextStyle(color: AppColors.failure),
           ),
         ),
       );

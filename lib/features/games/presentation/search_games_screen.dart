@@ -11,6 +11,7 @@ import '../../../core/services/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/paged_list_footer.dart';
 import '../data/models/rawg_game.dart';
+import '../../search/presentation/widgets/search_error_message.dart';
 import '../providers/games_providers.dart';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -145,7 +146,7 @@ class _Results extends ConsumerWidget {
                   color: AppColors.failure, size: 48),
               const SizedBox(height: 12),
               Text(
-                e.toString(),
+                searchErrorMessage(e),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.failure, fontSize: 14),
               ),

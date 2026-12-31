@@ -143,6 +143,12 @@ ShowTrackerApp → MaterialApp.router → GoRouter
   seleziona i propri elementi e fornisce le chiavi stabili e la card.
 - Componenti riutilizzabili: `lib/core/widgets/` e
   `lib/features/settings/presentation/widgets/settings_widgets.dart`.
+- Le scritture avviate da un tocco (voto, stato, episodio visto) devono intercettare
+  l'errore e mostrarlo con `AppToast`; mai il testo dell'eccezione in lista o ricerca.
+- I pulsanti disegnati a mano dichiarano etichetta e ruolo (`Semantics` o `tooltip`) e
+  rispondono al tocco su almeno 48 dp anche se il cerchio visibile è più piccolo:
+  `AnimatedRefreshButton`, `DetailBackButton`, `CircleCloseButton`. Allargando l'area,
+  togliere la differenza dai margini per non spostare il disegno.
 - Riutilizzare `AppToast`, `AnimatedRefreshButton` e `PagedListFooter` dove pertinenti.
   `DetailRefreshButton` gestisce attesa ed esito per i dettagli film e giochi: la
   callback deve attendere la richiesta e propagare l'errore. Le due schermate usano

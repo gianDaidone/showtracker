@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
+import 'package:showtracker/core/services/app_toast.dart';
 import 'package:showtracker/core/theme/app_theme.dart';
 import 'package:showtracker/core/widgets/library_media_card.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
@@ -36,6 +37,7 @@ Widget _seasonView({
   TrackedShow? trackedShow,
 }) =>
     MaterialApp(
+      navigatorKey: AppToast.navigatorKey,
       theme: AppTheme.dark(),
       home: Scaffold(
         body: CustomScrollView(
@@ -361,6 +363,60 @@ void main() {
         episodes!.where((e) => e.watched).map((e) => e.episodeNumber), [1, 3]);
     expect(tester.takeException(), isNull);
   });
+
+  for (final watched in [false, true]) {
+    testWidgets(
+        watched
+            ? 'episodio da togliere non salvato: avviso'
+            : 'episodio visto non salvato: avviso', (tester) async {
+      const season = TmdbSeason(
+        seasonNumber: 1,
+        episodeCount: 1,
+        name: 'Stagione 1',
+        episodes: [
+          TmdbEpisode(episodeNumber: 1, name: 'Uno', airDate: '2020-01-01'),
+        ],
+      );
+      final app =
+          (await tester.runAsync(() => AppTestHarness.create(overrides: [
+                seasonDetailProvider(showId: 42, seasonNumber: 1)
+                    .overrideWith((ref) async => season),
+              ])))!;
+      addTearDown(() => app.dispose(tester));
+      final trackedShow = (await tester.runAsync(() async {
+        final id = await app.db.showsDao.insertShow(TrackedShowsCompanion(
+          tmdbId: const Value(42),
+          title: const Value('Serie locale'),
+          status: const Value(MediaStatus.watching),
+          addedAt: Value(DateTime(2026, 1, 1)),
+        ));
+        if (watched) await app.db.showsDao.markEpisodeWatched(id, 1, 1);
+        for (final event in ['INSERT', 'UPDATE', 'DELETE']) {
+          await app.db.customStatement('CREATE TRIGGER blocco_$event BEFORE '
+              "$event ON tracked_episodes BEGIN SELECT RAISE(ABORT, 'x'); END");
+        }
+        return (await app.db.showsDao.getById(id))!;
+      }))!;
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: app.container,
+        child: _seasonView(
+          detail: _detail([season]),
+          season: season,
+          trackedShow: trackedShow,
+        ),
+      ));
+      await app.flush(tester);
+      await tester.tap(find.text('Stagione 1'));
+      await app.flush(tester);
+      await tester.runAsync(() => tester.tap(_checkbox(1)));
+      await app.flush(tester);
+
+      expect(find.text('Impossibile aggiornare l\'episodio'), findsOneWidget);
+      expect(tester.widget<MediaCheck>(_checkbox(1)).checked, watched);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
 
   testWidgets('sola lettura apre il dettaglio ma non mostra azioni visto',
       (tester) async {
