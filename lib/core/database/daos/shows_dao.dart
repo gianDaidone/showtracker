@@ -179,8 +179,18 @@ class ShowsDao extends DatabaseAccessor<AppDatabase> with _$ShowsDaoMixin {
   // ── Seasons: episodi per stagione (dal DB, senza API) ────────────────────
 
   /// Salva o aggiorna il numero di episodi per ogni stagione di una serie.
-  Future<void> insertSeasons(int showId, Map<int, int> counts) async {
+  ///
+  /// Con [prune] toglie anche i conteggi delle stagioni assenti da [counts]:
+  /// solo se [counts] viene da dati completi e aggiornati. I progressi restano.
+  Future<void> insertSeasons(int showId, Map<int, int> counts,
+      {bool prune = false}) async {
     await transaction(() async {
+      if (prune) {
+        await (delete(trackedSeasons)
+              ..where((t) =>
+                  t.showId.equals(showId) & t.seasonNumber.isNotIn(counts.keys)))
+            .go();
+      }
       await batch((b) {
         for (final entry in counts.entries) {
           final row = TrackedSeasonsCompanion(

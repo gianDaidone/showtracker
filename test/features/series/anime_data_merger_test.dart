@@ -3,6 +3,7 @@ import 'package:showtracker/features/series/data/anime_data_merger.dart';
 import 'package:showtracker/features/series/data/models/anilist_media.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
 import 'package:showtracker/features/series/data/models/tmdb_season.dart';
+import 'package:showtracker/features/series/data/watch_next_rules.dart';
 
 void main() {
   // Black Clover (TMDB 73223) al 2026-10-03: la seconda stagione è appena
@@ -104,6 +105,70 @@ void main() {
     expect(seasons.map((s) => s.anilistId), [1, 1]);
     expect(seasons.map((s) => s.episodeCount), [12, 12]);
     expect(seasons.map((s) => s.tmdbSeasonNumber), [1, 2]);
+  });
+
+  group('anime AniList diviso su più stagioni TMDB', () {
+    final at = DateTime.now().add(const Duration(days: 3));
+
+    List<NormalizedAnimeSeason> split(int? next,
+            {String status = 'RELEASING', List<int> tmdb = const [12, 12]}) =>
+        AnimeDataMerger.merge(
+          tmdbSeasons: [
+            for (var i = 0; i < tmdb.length; i++)
+              TmdbSeason(seasonNumber: i + 1, episodeCount: tmdb[i]),
+          ],
+          anilistMedia: [
+            AniListMedia(
+              id: 1,
+              status: status,
+              format: 'TV',
+              episodes: 24,
+              nextAiringEpisode: next == null
+                  ? null
+                  : AniListNextAiring(
+                      episode: next,
+                      airingAt: at.millisecondsSinceEpoch ~/ 1000,
+                      timeUntilAiring: 0),
+              streamingEpisodes: const [],
+            ),
+          ],
+        );
+
+    test('il prossimo episodio va solo alla seconda parte, rinumerato', () {
+      final seasons = split(18);
+      expect(seasons.map((s) => s.nextAiringEpisode?.episode), [null, 6]);
+      expect(seasons.map((s) => s.status), ['FINISHED', 'RELEASING']);
+      expect(anilistHasAired(seasons, 1, 12), isTrue);
+      expect(anilistHasAired(seasons, 2, 5), isTrue);
+      expect(anilistHasAired(seasons, 2, 6), isFalse);
+      expect(anilistHasAired(seasons, 2, 7), isNot(isTrue));
+    });
+
+    test('il prossimo episodio nella prima parte non tocca la seconda', () {
+      final seasons = split(6);
+      expect(seasons.map((s) => s.nextAiringEpisode?.episode), [6, null]);
+      expect(seasons.map((s) => s.status), ['RELEASING', 'NOT_YET_RELEASED']);
+      expect(anilistHasAired(seasons, 2, 1), isNot(isTrue));
+    });
+
+    test('i confini tra le parti sono esatti', () {
+      expect(split(12).map((s) => s.nextAiringEpisode?.episode), [12, null]);
+      expect(split(13).map((s) => s.nextAiringEpisode?.episode), [null, 1]);
+      expect(split(24, tmdb: [8, 8, 8]).map((s) => s.nextAiringEpisode?.episode),
+          [null, null, 8]);
+    });
+
+    test('senza un prossimo episodio lo stato AniList resta invariato', () {
+      expect(split(null).map((s) => s.status), ['RELEASING', 'RELEASING']);
+      expect(split(null, status: 'FINISHED').map((s) => s.status),
+          ['FINISHED', 'FINISHED']);
+    });
+
+    test('se TMDB è in ritardo il prossimo episodio non si perde', () {
+      final seasons = split(13, tmdb: [12]);
+      expect(seasons.single.nextAiringEpisode!.episode, 13);
+      expect(seasons.single.status, 'RELEASING');
+    });
   });
 
   test('conteggio AniList sconosciuto resta zero e non usa il totale TMDB', () {

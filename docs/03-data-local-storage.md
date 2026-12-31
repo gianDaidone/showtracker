@@ -60,6 +60,8 @@ I payload API non coincidono con i record DB né con il formato sync.
   equivale a una sola scrittura SQL.
 - `replaceSeasonEpisodes`: download completo riuscito, sostituzione atomica delle
   coordinate obsolete. `saveSeasonEpisodes`: scritture parziali senza pruning.
+- `insertSeasons(prune: true)`: toglie i conteggi delle stagioni assenti; solo con dati
+  completi e aggiornati, mai da snapshot o copie scadute. Non tocca `TrackedEpisodes`.
 - Non eliminare dati stale dopo fetch fallito.
 - `allSeasonEpisodeCountsProvider` condivide i conteggi; le family per serie sono
   proiezioni. Evitare una query per card.

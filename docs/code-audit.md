@@ -180,6 +180,12 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 7. Le stagioni sparite da TMDB restano nei conteggi
 
+> **Risolto il 2026-12-31 (gruppo D).** L'allineamento dei metadati toglie, nella stessa
+> transazione, i conteggi delle stagioni non più presenti. Non lo fa con elenco vuoto,
+> copia locale o copia AniList scaduta; gli episodi visti non vengono mai cancellati. Test
+> in `upcoming_episode_sync_test.dart`. Su emulatore è stato verificato solo che la
+> libreria esistente resti invariata: una stagione sparita non è stata riprodotta.
+
 - **Dove:** `lib/core/database/daos/shows_dao.dart:182-203`,
   `series_providers.dart:918-935`.
 - **Stato:** confermato (test).
@@ -193,6 +199,14 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
   incompleto cancellerebbe righe valide. **Impegno:** piccolo.
 
 ### 8. Episodi futuri indicati come usciti negli anime divisi in più stagioni
+
+> **Caso A risolto il 2026-12-31 (gruppo D); caso B ancora aperto.** Il prossimo episodio
+> va solo alla parte che lo contiene, con il numero relativo; le parti precedenti
+> risultano concluse, le successive non uscite. Se TMDB elenca meno episodi di AniList il
+> dato resta sull'ultima parte. Test in `anime_data_merger_test.dart` e
+> `upcoming_episode_sync_test.dart`. Su emulatore sono stati provati con rete reale un
+> anime non diviso e uno in più cour, non il caso A: nessuno dei titoli in onda provati è
+> diviso così. Le copie già salvate si correggono al primo aggiornamento riuscito.
 
 - **Dove:** `lib/features/series/data/anime_data_merger.dart:83-165`,
   `watch_next_rules.dart:84`.
@@ -394,7 +408,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | A — **risolto** | Non salvare numerazioni anime incomplete | 1, 2 | Basso | Piccolo |
 | B — **risolto** | Aggiornare date di film e giochi, pulsante «aggiorna» affidabile | 4, 10 | Basso | Piccolo |
 | C — **risolto** | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
-| D | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
+| D — **risolto** | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
 | E | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
 | F | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
 | G | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |

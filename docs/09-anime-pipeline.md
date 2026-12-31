@@ -43,6 +43,10 @@
    date TMDB.
    Se questa ricerca fallisce e la copia salvata contiene un cour che nel nuovo
    risultato manca, conservare la copia; altrimenti tenere il segnaposto.
+   Se una voce AniList copre più stagioni TMDB, `nextAiringEpisode` va solo alla
+   parte che lo contiene, con numero relativo al cour: le parti precedenti
+   diventano `FINISHED`, le successive `NOT_YET_RELEASED`. Quando TMDB non ha
+   altre stagioni resta sull'ultima parte, anche oltre il suo conteggio.
 8. Salvare cour normalizzati con upsert naturale. `_withAnimeSeasons` costruisce
    stagioni sintetiche e label “Parte N · …” per la UI esistente.
 
@@ -62,6 +66,8 @@ fetch e ridistribuzione tra cour concorrenti. Non duplicare queste chiamate.
 - `syncMetadata` ignora snapshot locali e anime senza `animeSeasonsData`.
   Azzera `nextEpisode*` solo se l'assenza è confermata: con copia AniList scaduta
   o stagione segnaposto non scaricata il puntatore salvato resta.
+- `syncMetadata` toglie i conteggi delle stagioni assenti solo con elenco non vuoto e,
+  per gli anime, cache cour fresca. I progressi di quelle stagioni restano.
 - `_effectiveTotalEpisodes` somma i cour quando disponibili; somma zero ripiega
   sul totale TMDB. Non interpretare zero come conferma di assenza episodi.
 - `NextEpisodeCard` conserva i conteggi cour DB durante indisponibilità AniList.

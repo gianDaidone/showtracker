@@ -15,7 +15,10 @@ import 'package:showtracker/core/database/database_provider.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/features/series/data/anilist_service.dart';
 import 'package:showtracker/features/series/data/models/anilist_media.dart';
+import 'package:showtracker/features/series/data/anime_data_merger.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
+import 'package:showtracker/features/series/data/models/tmdb_season.dart';
+import 'package:showtracker/features/series/data/models/tmdb_show_detail.dart';
 import 'package:showtracker/core/services/notification_service.dart';
 import 'package:showtracker/features/series/data/tmdb_service.dart';
 import 'package:showtracker/features/series/data/yuna_service.dart';
@@ -540,6 +543,103 @@ void main() {
     expect(saved.totalSeasons, 2);
     expect(await db.showsDao.getSeasonCounts(saved.id), {1: 12, 2: 12});
     expect(anilist.requests, 0);
+  });
+
+  group('stagioni sparite', () {
+    TmdbShowDetail detail(Map<int, int> counts,
+            {List<NormalizedAnimeSeason>? anime, bool local = false}) =>
+        TmdbShowDetail(
+          id: 100,
+          name: 'Serie',
+          status: 'Returning Series',
+          inProduction: true,
+          numberOfSeasons: counts.length,
+          numberOfEpisodes: counts.values.fold<int>(0, (a, b) => a + b),
+          genres: const [],
+          originCountries: const [],
+          seasons: [
+            for (final e in counts.entries)
+              TmdbSeason(seasonNumber: e.key, episodeCount: e.value),
+          ],
+          animeSeasonsData: anime,
+          isAnimeOverride: anime != null,
+          isLocalSnapshot: local,
+        );
+
+    Future<void> sync(TmdbShowDetail d) => container
+        .read(trackedShowsProvider.notifier)
+        .syncMetadata(d, showId);
+
+    setUp(() => db.showsDao.insertSeasons(showId, {2: 12}));
+
+    test('una stagione tolta da TMDB non tiene la serie in Da Vedere',
+        () async {
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(
+        isAnime: Value(false),
+        nextEpisodeSeason: Value(null),
+        nextEpisodeNumber: Value(null),
+        nextEpisodeAirDate: Value(null),
+      ));
+      for (var ep = 1; ep <= 12; ep++) {
+        await db.showsDao.markEpisodeWatched(showId, 1, ep);
+      }
+      await db.showsDao.markEpisodeWatched(showId, 2, 1);
+      await db.showsDao.markEpisodeWatched(showId, 2, 1, watched: false);
+
+      await sync(detail({1: 12}));
+
+      expect(await db.showsDao.getSeasonCounts(showId), {1: 12});
+      expect(await container.readFuture(visibleWatchingShowsProvider.future),
+          isEmpty);
+      // I progressi sono dell'utente: si toglie solo il conteggio.
+      expect(await db.showsDao.getEpisodesByShow(showId), hasLength(13));
+    });
+
+    test('un cour in meno con dati AniList freschi toglie il conteggio',
+        () async {
+      await saveCache(fresh: true);
+      await sync(detail({1: 12}, anime: [season(episode: 9, date: nextWeek)]));
+      expect(await db.showsDao.getSeasonCounts(showId), {1: 12});
+    });
+
+    test('dati anime scaduti, parziali o vuoti non tolgono conteggi',
+        () async {
+      await saveCache();
+      await sync(detail({1: 12}, anime: [season()]));
+      expect(await db.showsDao.getSeasonCounts(showId), {1: 12, 2: 12});
+      await sync(detail({1: 12}, local: true));
+      expect(await db.showsDao.getSeasonCounts(showId), {1: 12, 2: 12});
+      await sync(detail({}));
+      expect(await db.showsDao.getSeasonCounts(showId), {1: 12, 2: 12});
+    });
+  });
+
+  test('anime diviso: In Uscita indica la seconda parte con numero relativo',
+      () async {
+    final seasons = AnimeDataMerger.merge(
+      tmdbSeasons: const [
+        TmdbSeason(seasonNumber: 1, episodeCount: 12),
+        TmdbSeason(seasonNumber: 2, episodeCount: 12),
+      ],
+      anilistMedia: [
+        AniListMedia(
+          id: 200,
+          status: 'RELEASING',
+          format: 'TV',
+          episodes: 24,
+          nextAiringEpisode: airing(18, nextWeek),
+          streamingEpisodes: const [],
+        ),
+      ],
+    );
+    await db.animeCacheDao.saveAnimeSeasons(100, seasons);
+    await container.read(trackedShowsProvider.notifier).syncMetadata(
+        await container.readFuture(showDetailProvider(100).future), showId);
+
+    final show = (await db.showsDao.getById(showId))!;
+    expect((show.nextEpisodeSeason, show.nextEpisodeNumber), (2, 6));
+    expect(show.nextEpisodeAirDate, nextWeek);
   });
 
   test('syncMetadata senza normalizzazione anime non cambia dati né progressi',

@@ -902,6 +902,14 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
     final next = await _resolveNextEpisode(detail);
     // Dati mancanti o scaduti non smentiscono il prossimo episodio salvato.
     final updateNext = next.isKnown || await _confirmsNoNext(detail, next);
+    // Una stagione assente è sparita davvero solo se l'elenco è completo e, per
+    // gli anime, non viene dalla copia AniList scaduta.
+    final pruneSeasons = detail.seasons.isNotEmpty &&
+        (!detail.isAnime ||
+            await ref
+                    .read(animeCacheDaoProvider)
+                    .getFreshAnimeSeasons(detail.id) !=
+                null);
     if (!current()) return;
     final db = ref.read(databaseProvider);
     await db.transaction(() async {
@@ -955,7 +963,9 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
         }
       }
       if (countsChanged) {
-        await ref.read(showsDaoProvider).insertSeasons(dbId, counts);
+        await ref
+            .read(showsDaoProvider)
+            .insertSeasons(dbId, counts, prune: pruneSeasons);
         ref.invalidate(seasonEpisodeCountsProvider(dbId));
       }
     });

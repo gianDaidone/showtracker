@@ -81,20 +81,8 @@ class AnimeDataMerger {
 
       // If AniList count is 0 (airing/unknown) or TMDB count is 0, we map them and advance both.
       if (aniEpsLeft == 0 || tmdbEpsLeft == 0) {
-        result.add(NormalizedAnimeSeason(
-          seasonNumber: result.length + 1,
-          tmdbSeasonNumber: tmdbSeason.seasonNumber,
-          anilistId: media.id,
-          episodeCount: aniEpsLeft,
-          status: media.status,
-          season: media.season,
-          seasonYear: media.seasonYear,
-          titleRomaji: media.titleRomaji,
-          titleEnglish: media.titleEnglish,
-          averageScore: media.averageScore,
-          nextAiringEpisode: media.nextAiringEpisode,
-          streamingEpisodes: media.streamingEpisodes,
-        ));
+        result.add(_cour(media, tmdbSeason, result.length + 1,
+            left: aniEpsLeft, count: aniEpsLeft));
         aniIdx++;
         tmdbIdx++;
         if (aniIdx < filtered.length) aniEpsLeft = filtered[aniIdx].episodes ?? 0;
@@ -104,20 +92,8 @@ class AnimeDataMerger {
 
       // If they match within tolerance
       if ((aniEpsLeft - tmdbEpsLeft).abs() <= 2) {
-        result.add(NormalizedAnimeSeason(
-          seasonNumber: result.length + 1,
-          tmdbSeasonNumber: tmdbSeason.seasonNumber,
-          anilistId: media.id,
-          episodeCount: aniEpsLeft, // Keeping AniList as authoritative for chunk total
-          status: media.status,
-          season: media.season,
-          seasonYear: media.seasonYear,
-          titleRomaji: media.titleRomaji,
-          titleEnglish: media.titleEnglish,
-          averageScore: media.averageScore,
-          nextAiringEpisode: media.nextAiringEpisode,
-          streamingEpisodes: media.streamingEpisodes,
-        ));
+        result.add(_cour(media, tmdbSeason, result.length + 1,
+            left: aniEpsLeft, count: aniEpsLeft));
         aniIdx++;
         tmdbIdx++;
         if (aniIdx < filtered.length) aniEpsLeft = filtered[aniIdx].episodes ?? 0;
@@ -125,40 +101,18 @@ class AnimeDataMerger {
       }
       // If AniList has fewer episodes left than TMDB season needs
       else if (aniEpsLeft < tmdbEpsLeft) {
-        result.add(NormalizedAnimeSeason(
-          seasonNumber: result.length + 1,
-          tmdbSeasonNumber: tmdbSeason.seasonNumber,
-          anilistId: media.id,
-          episodeCount: aniEpsLeft,
-          status: media.status,
-          season: media.season,
-          seasonYear: media.seasonYear,
-          titleRomaji: media.titleRomaji,
-          titleEnglish: media.titleEnglish,
-          averageScore: media.averageScore,
-          nextAiringEpisode: media.nextAiringEpisode,
-          streamingEpisodes: media.streamingEpisodes,
-        ));
+        result.add(_cour(media, tmdbSeason, result.length + 1,
+            left: aniEpsLeft, count: aniEpsLeft));
         tmdbEpsLeft -= aniEpsLeft;
         aniIdx++;
         if (aniIdx < filtered.length) aniEpsLeft = filtered[aniIdx].episodes ?? 0;
       }
       // If AniList has more episodes left than TMDB season needs
       else {
-        result.add(NormalizedAnimeSeason(
-          seasonNumber: result.length + 1,
-          tmdbSeasonNumber: tmdbSeason.seasonNumber,
-          anilistId: media.id,
-          episodeCount: tmdbEpsLeft,
-          status: media.status,
-          season: media.season,
-          seasonYear: media.seasonYear,
-          titleRomaji: media.titleRomaji,
-          titleEnglish: media.titleEnglish,
-          averageScore: media.averageScore,
-          nextAiringEpisode: media.nextAiringEpisode,
-          streamingEpisodes: media.streamingEpisodes,
-        ));
+        result.add(_cour(media, tmdbSeason, result.length + 1,
+            left: aniEpsLeft,
+            count: tmdbEpsLeft,
+            hasMore: tmdbIdx + 1 < tmdbSeasons.length));
         aniEpsLeft -= tmdbEpsLeft;
         tmdbIdx++;
         if (tmdbIdx < tmdbSeasons.length) tmdbEpsLeft = tmdbSeasons[tmdbIdx].episodeCount;
@@ -204,5 +158,54 @@ class AnimeDataMerger {
     }
 
     return result;
+  }
+
+  /// Cour con i prossimi [count] episodi di [media], di cui ne restano [left]
+  /// da assegnare. [hasMore]: il resto va a una stagione TMDB successiva.
+  ///
+  /// AniList numera il prossimo episodio sull'intera voce: quando la voce è
+  /// divisa va riportato alla parte che lo contiene. Le parti precedenti sono
+  /// già uscite, le successive non ancora.
+  static NormalizedAnimeSeason _cour(
+    AniListMedia media,
+    TmdbSeason tmdbSeason,
+    int seasonNumber, {
+    required int left,
+    required int count,
+    bool hasMore = false,
+  }) {
+    var status = media.status;
+    var next = media.nextAiringEpisode;
+    if (next != null) {
+      final offset = (media.episodes ?? 0) - left;
+      final episode = next.episode - offset;
+      if (episode < 1) {
+        status = 'NOT_YET_RELEASED';
+        next = null;
+      } else if (hasMore && episode > count) {
+        status = 'FINISHED';
+        next = null;
+      } else if (offset > 0) {
+        next = AniListNextAiring(
+          episode: episode,
+          airingAt: next.airingAt,
+          timeUntilAiring: next.timeUntilAiring,
+        );
+      }
+    }
+    return NormalizedAnimeSeason(
+      seasonNumber: seasonNumber,
+      tmdbSeasonNumber: tmdbSeason.seasonNumber,
+      anilistId: media.id,
+      episodeCount: count,
+      status: status,
+      season: media.season,
+      seasonYear: media.seasonYear,
+      titleRomaji: media.titleRomaji,
+      titleEnglish: media.titleEnglish,
+      averageScore: media.averageScore,
+      nextAiringEpisode: next,
+      streamingEpisodes: media.streamingEpisodes,
+    );
   }
 }
