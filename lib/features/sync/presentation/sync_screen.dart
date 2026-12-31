@@ -100,6 +100,11 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
     super.dispose();
   }
 
+  void _retryExport() {
+    setState(() => _isLoading = true);
+    _prepareExportData();
+  }
+
   Future<void> _prepareExportData() async {
     if (!mounted) return;
     try {
@@ -213,7 +218,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen>
               style: TextStyle(color: AppColors.textSecondary),
             ),
             TextButton(
-                onPressed: _prepareExportData, child: const Text('Genera QR')),
+                onPressed: _retryExport, child: const Text('Genera QR')),
           ],
         ),
       );

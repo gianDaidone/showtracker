@@ -39,6 +39,16 @@ class ShowsDao extends DatabaseAccessor<AppDatabase> with _$ShowsDaoMixin {
   Future<int> insertShow(TrackedShowsCompanion show) =>
       into(trackedShows).insert(show);
 
+  /// Serie e conteggi delle stagioni insieme o per niente: una serie rimasta
+  /// senza conteggi non si potrebbe nemmeno riaggiungere.
+  Future<int> insertShowWithSeasons(
+          TrackedShowsCompanion show, Map<int, int> counts) =>
+      transaction(() async {
+        final id = await insertShow(show);
+        await insertSeasons(id, counts);
+        return id;
+      });
+
   Future<List<TrackedShow>> getAll() =>
       (select(trackedShows)..orderBy([(t) => OrderingTerm.desc(t.addedAt)]))
           .get();

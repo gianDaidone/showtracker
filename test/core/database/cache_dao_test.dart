@@ -28,7 +28,6 @@ void main() {
   test('cache assente restituisce liste vuote', () async {
     expect(await db.cacheDao.getFreshSeasonEpisodes(1, 1), isEmpty);
     expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(1, 1), isEmpty);
-    await db.cacheDao.clearCacheForShow(1);
   });
 
   test('round-trip completo ordinato e isolato per serie/stagione', () async {
@@ -231,19 +230,6 @@ void main() {
     expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(1, 1), isEmpty);
     expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(1, 2), hasLength(1));
     expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(2, 1), hasLength(1));
-  });
-
-  test('clear elimina tutte le stagioni della sola serie richiesta', () async {
-    await db.cacheDao.saveSeasonEpisodes([
-      episode(1, 1, 1),
-      episode(1, 2, 1),
-      episode(2, 1, 1),
-    ]);
-    await db.cacheDao.clearCacheForShow(1);
-    await db.cacheDao.clearCacheForShow(1);
-    expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(1, 1), isEmpty);
-    expect(await db.cacheDao.getSeasonEpisodesIgnoringTtl(1, 2), isEmpty);
-    expect(await db.cacheDao.getFreshSeasonEpisodes(2, 1), hasLength(1));
   });
 
   test('salvataggio batch è atomico se una riga non è valida', () async {

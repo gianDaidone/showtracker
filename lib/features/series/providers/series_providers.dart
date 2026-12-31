@@ -576,6 +576,8 @@ final redistributedAnimeEpisodesProvider = FutureProvider.autoDispose
   for (final entry in redistributed.entries) {
     // Uno zero può essere un fetch sorgente fallito, non una cancellazione.
     if (entry.value.isEmpty) continue;
+    // Una stagione precedente è fallita: numerazione e titoli sono provvisori.
+    if (entry.value.first.absoluteEpisodeNumber == null) continue;
     await cache.replaceSeasonEpisodes(showId, entry.key, [
       for (final ep in entry.value)
         CachedEpisodesCompanion(
@@ -830,7 +832,11 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
 
     final next = await _resolveNextEpisode(effectiveDetail);
 
-    final dbId = await ref.read(showsDaoProvider).insertShow(
+    final counts = {
+      if (hasAnimeMapping)
+        for (final s in effectiveDetail.seasons) s.seasonNumber: s.episodeCount
+    };
+    await ref.read(showsDaoProvider).insertShowWithSeasons(
           TrackedShowsCompanion(
             tmdbId: Value(effectiveDetail.id),
             title: Value(effectiveDetail.name),
@@ -851,12 +857,8 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
             nextEpisodeName: Value(next.name),
             nextEpisodeAirDate: Value(next.airDate),
           ),
+          counts,
         );
-    final counts = {
-      if (hasAnimeMapping)
-        for (final s in effectiveDetail.seasons) s.seasonNumber: s.episodeCount
-    };
-    await ref.read(showsDaoProvider).insertSeasons(dbId, counts);
 
     // Pianifica notifica con orario preciso per anime, 09:00 per serie normali.
     await _scheduleNotification(effectiveDetail);

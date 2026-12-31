@@ -123,21 +123,6 @@ class AnimeCacheDao extends DatabaseAccessor<AppDatabase>
       NormalizedAnimeSeason.fromJson(
           jsonDecode(row.animeSeasonJson) as Map<String, dynamic>);
 
-  /// True if the earliest-expiring season has consumed >80% of its TTL.
-  Future<bool> isNearExpiry(int tmdbShowId) async {
-    final rows = await (select(animeSeasonCache)
-          ..where((t) => t.tmdbShowId.equals(tmdbShowId))
-          ..orderBy([(t) => OrderingTerm.asc(t.validUntil)])
-          ..limit(1))
-        .get();
-    if (rows.isEmpty) return false;
-    final r = rows.first;
-    final totalMs = r.validUntil.difference(r.cachedAt).inMilliseconds;
-    if (totalMs <= 0) return true;
-    final elapsedMs = DateTime.now().difference(r.cachedAt).inMilliseconds;
-    return elapsedMs / totalMs > 0.8;
-  }
-
   Future<void> saveAnimeSeasons(
       int tmdbShowId, List<NormalizedAnimeSeason> seasons) async {
     await transaction(() async {

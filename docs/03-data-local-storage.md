@@ -93,7 +93,8 @@ episodi è obsoleto: quel campo non definisce la policy attuale.
   `getStaleAnimeSeasons` resta disponibile anche dopo la scadenza.
 - Refresh manuale: `expireAnimeCacheForShow` scade cour e mapping Yuna;
   `expireCacheForShow` scade episodi. Non sostituire con cancellazione.
-- La presenza di `clearCacheForShow` nel DAO non ne autorizza l'uso per il refresh.
+- Aggiunta di una serie e suoi conteggi (`insertShowWithSeasons`), stato e voto di un
+  gioco (`updateStatusAndRating`) sono scritture uniche: non separarle.
 - `show_refresh.json` nel supporto app (`ShowRefreshLog`) registra l'ultimo aggiornamento
   completo di ogni serie attiva per la scansione d'avvio ([11](11-android-integrations.md)).
   Non è un dato personale né autorevole: se manca le serie vengono solo richieste di nuovo.

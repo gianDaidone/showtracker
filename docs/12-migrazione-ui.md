@@ -159,9 +159,8 @@ solo dopo le prove indicate sotto. La prima verifica visiva completa è Serie.
   successiva conservare i risultati e proporre un tentativo esplicito nel footer.
 - [x] **`/games/search`**. Portare ricerca dedicata, suggerimento vuoto,
   risultato, miniatura e aggiunta agli stessi stili. `SearchShowsScreen` e
-  `SearchMoviesScreen` sono fuori dal router. Verificare anche i riferimenti
-  nei test, applicare gli stessi componenti se mantenute e trattare l'eventuale
-  rimozione in una modifica separata. Nessuna nuova rotta.
+  `SearchMoviesScreen`, fuori dal router e senza riferimenti, sono state rimosse
+  il 31 dicembre 2026. Nessuna nuova rotta.
 
 ## 6 · Accesso, Profilo e aggiornamenti
 

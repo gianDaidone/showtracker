@@ -259,7 +259,9 @@ void main() {
     expect(await container.read(visibleWatchingShowsProvider.future), isEmpty);
     expect(await _referenceVisibility(db), isEmpty);
     final completed = _waitForVisibility(container, (list) => list.length == 1);
-    await db.cacheDao.clearCacheForShow(20);
+    await (db.delete(db.cachedEpisodes)
+          ..where((t) => t.tmdbShowId.equals(20)))
+        .go();
     expect((await completed).single.show.tmdbId, 20);
     expect(await _referenceVisibility(db), [20]);
     expect(requests, 0);

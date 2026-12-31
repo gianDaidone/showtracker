@@ -496,6 +496,34 @@ void main() {
         9);
   });
 
+  test('serie e conteggi delle stagioni si aggiungono insieme o per niente',
+      () async {
+    await db.showsDao.deleteShow(showId);
+    await db.animeCacheDao.saveAnimeSeasons(100, [
+      const NormalizedAnimeSeason(
+        seasonNumber: 1,
+        tmdbSeasonNumber: 1,
+        anilistId: 200,
+        episodeCount: 12,
+        status: 'FINISHED',
+        streamingEpisodes: [],
+      ),
+    ]);
+    await db.customStatement('CREATE TRIGGER blocco BEFORE INSERT ON '
+        "tracked_seasons BEGIN SELECT RAISE(ABORT, 'x'); END");
+    final raw = await TmdbService(client).getShowDetails(100);
+    final notifier = container.read(trackedShowsProvider.notifier);
+
+    await expectLater(notifier.addShow(raw), throwsA(anything));
+    expect(await db.showsDao.getByTmdbId(100), isNull);
+
+    // Senza una riga a metà si può riprovare.
+    await db.customStatement('DROP TRIGGER blocco');
+    await notifier.addShow(raw);
+    final saved = (await db.showsDao.getByTmdbId(100))!;
+    expect(await db.showsDao.getSeasonCounts(saved.id), {1: 12});
+  });
+
   test(
       'aggiunta anime senza mapping conserva conteggi ignoti, senza stagioni TMDB grezze',
       () async {

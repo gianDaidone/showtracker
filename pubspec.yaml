@@ -1,5 +1,5 @@
 name: showtracker
-description: A local-first media tracker for TV shows, movies, books, and games.
+description: A local-first media tracker for TV shows, movies, and games.
 publish_to: 'none'
 version: 1.4.0+19
 

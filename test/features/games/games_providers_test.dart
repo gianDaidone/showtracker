@@ -101,6 +101,25 @@ void main() {
     expect(game.voteAverage, 8.4); // Rating RAWG non è quello personale.
   });
 
+  test('stato e voto si salvano insieme o per niente', () async {
+    final notifier = container.read(trackedGamesProvider.notifier);
+    await notifier.addGame(detail);
+    final id = (await db.gamesDao.getByRawgId(100))!.id;
+    Future<void> unchanged(Future<void> Function() write) async {
+      await db.customStatement('CREATE TRIGGER blocco BEFORE UPDATE OF '
+          "user_rating ON tracked_games BEGIN SELECT RAISE(ABORT, 'x'); END");
+      final before = (await db.gamesDao.getByRawgId(100))!;
+      await expectLater(write(), throwsA(anything));
+      expect(await db.gamesDao.getByRawgId(100), before);
+      await db.customStatement('DROP TRIGGER blocco');
+    }
+
+    await unchanged(() => notifier.markPlayed(id, 8));
+    await unchanged(() => notifier.markFolded(id));
+    await notifier.markPlayed(id, 8);
+    await unchanged(() => notifier.resetToBacklog(id));
+  });
+
   test('aggiunta ripetuta non azzera progressi e voto già salvati', () async {
     final notifier = container.read(trackedGamesProvider.notifier);
     await notifier.addGame(detail);

@@ -3,6 +3,22 @@
 Versione esaminata: 1.4.0+19 (`15f8a77`). Nessun file del codice è stato modificato
 durante l'audit. Le correzioni successive sono segnate nei singoli punti.
 
+## Stato al 31 dicembre 2026
+
+Tutti i gruppi del [piano](#piano-di-correzione), da A a I, sono risolti. **Resta aperto:**
+
+- **Caso B del punto 8:** negli anime lunghissimi, tipo One Piece, dopo l'ultimo episodio
+  della stagione 1 l'app propone S1E62 invece della stagione 2. Va deciso a parte: cambia
+  la numerazione di progressi già salvati.
+- **Prove su un telefono vero:** TalkBack acceso, notifiche ad app chiusa, widget nei
+  launcher, sync tra due telefoni. Elenco in
+  [Cosa non ho potuto verificare](#cosa-non-ho-potuto-verificare).
+- **Limiti noti** delle correzioni, scritti nelle note dei punti 1-5, 9 e 10.
+- **Pulizia facoltativa** dei residui locali, nella tabella [Basso](#basso).
+
+I paragrafi «Dove», «Scenario» e simili descrivono il codice com'era al momento
+dell'audit; le note «Risolto» dicono cosa è cambiato e come è stato provato.
+
 ## Giudizio generale
 
 L'app è in buono stato. Rete, credenziali, cifratura della sync, permessi Android
@@ -360,13 +376,13 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 | Problema | Dove | Correzione minima |
 | --- | --- | --- |
 | **Risolto (gruppo F).** A ogni avvio a freddo due richieste per ogni serie attiva, anche se appena aggiornata; la locandina della notifica viene sempre riscaricata | `series_providers.dart:991`, `notification_service.dart:212` | Saltare le serie aggiornate da poco e riusare la locandina se l'indirizzo non cambia |
-| Se una stagione TMDB fallisce, numerazione assoluta e titoli di riserva delle successive possono essere errati | `tmdb_service.dart:183-303` | Non salvare l'elenco se una stagione è fallita |
-| Aggiunta di una serie e dei suoi conteggi non atomica; stato e voto dei giochi salvati in due passaggi | `series_providers.dart:820`, fine di `games_providers.dart` | Una transazione |
-| Conteggio dei visti ottenuto caricando tutte le righe | `series_providers.dart:1165-1173` | Solo se una misura lo giustifica |
-| «Genera QR» senza indicatore durante un nuovo tentativo | `sync_screen.dart:102, 211` | Mostrare il caricamento |
-| Codice mai usato: `SearchShowsScreen` e `SearchMoviesScreen` (727 righe), `AppHttpClient`, `isNearExpiry`, `clearCacheForShow` (gli ultimi due solo nei test) | `lib/features/*/presentation/search_*_screen.dart`, `lib/core/` | Rimuovere in un intervento separato; `docs/12` rimanda già le due schermate |
-| Cartelle vuote e residui locali non tracciati | `lib/models`, `lib/services`, `lib/shared`, `third_party/ota_update` | Pulizia locale, facoltativa |
-| `docs/01` indica la versione `1.2.0+8`; `pubspec.yaml` parla ancora di libri | `docs/01-architecture.md:12`, `pubspec.yaml:2` | Correggere il testo |
+| **Risolto (gruppo I).** Gli episodi delle stagioni successive a quella fallita si vedono, senza numero assoluto né titolo di riserva, ma non si salvano; un 404 non conta come errore. Test in `incomplete_anime_refresh_test.dart`. Problema: se una stagione TMDB fallisce, numerazione assoluta e titoli di riserva delle successive possono essere errati | `tmdb_service.dart:183-303` | Non salvare l'elenco se una stagione è fallita |
+| **Risolto (gruppo I).** Serie e conteggi in una transazione, stato e voto in una sola scrittura. Test in `upcoming_episode_sync_test.dart` e `games_providers_test.dart`. Problema: aggiunta di una serie e dei suoi conteggi non atomica; stato e voto dei giochi salvati in due passaggi | `series_providers.dart:820`, fine di `games_providers.dart` | Una transazione |
+| **Misurato, lasciato com'è (gruppo I).** Sul PC, 12 card con serie da 1200, 500 e 60 episodi: 5,8 ms contro 2,1 ms con un conteggio SQL; per una sola serie da 60 il conteggio è più lento (0,36 contro 0,15 ms). Problema: conteggio dei visti ottenuto caricando tutte le righe | `series_providers.dart:1165-1173` | Solo se una misura lo giustifica |
+| **Risolto (gruppo I).** Compare il caricamento e un secondo tocco non avvia un'altra esportazione. Test in `sync_screen_privacy_test.dart`. Problema: «Genera QR» senza indicatore durante un nuovo tentativo | `sync_screen.dart:102, 211` | Mostrare il caricamento |
+| **Risolto (gruppo I).** Rimosso tutto; i test che usavano i due metodi conservano le altre verifiche. Era codice mai usato: `SearchShowsScreen` e `SearchMoviesScreen` (727 righe), `AppHttpClient`, `isNearExpiry`, `clearCacheForShow` (gli ultimi due solo nei test) | `lib/features/*/presentation/search_*_screen.dart`, `lib/core/` | Rimuovere in un intervento separato; `docs/12` rimanda già le due schermate |
+| **Non toccato: decide l'utente.** Le tre cartelle in `lib/` sono vuote; in `third_party/ota_update` restano solo file temporanei di Gradle, ignorati da Git. Si possono cancellare a mano senza effetti sull'app. Problema: cartelle vuote e residui locali non tracciati | `lib/models`, `lib/services`, `lib/shared`, `third_party/ota_update` | Pulizia locale, facoltativa |
+| **Risolto (gruppo I).** Versione allineata a `1.4.0+19`, libri tolti dalla descrizione. Problema: `docs/01` indicava `1.2.0+8`; `pubspec.yaml` parlava ancora di libri | `docs/01-architecture.md:12`, `pubspec.yaml:2` | Correggere il testo |
 
 ### File grandi e duplicazioni
 
@@ -455,7 +471,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | F — **risolto** | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
 | G — **risolto** | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
 | H — **risolto** | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
-| I | Codice morto e documentazione | Resto della tabella bassa | Basso | Piccolo |
+| I — **risolto** | Scritture atomiche, codice morto e documentazione | Resto della tabella bassa | Basso | Piccolo |
 
 La numerazione degli anime lunghissimi (caso B del punto 8) resta fuori dal piano: va
 decisa a parte, perché modifica progressi già salvati.

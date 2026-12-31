@@ -32,11 +32,10 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
   tearDown(() => db.close());
 
-  test('cache mancante non è fresca, stale o prossima a scadere', () async {
+  test('cache mancante non è fresca né stale', () async {
     expect(await db.animeCacheDao.getFreshAnimeSeasons(1), isNull);
     expect(await db.animeCacheDao.getStaleAnimeSeasons(1), isNull);
     expect(await db.animeCacheDao.getYunaIds(1), isNull);
-    expect(await db.animeCacheDao.isNearExpiry(1), isFalse);
   });
 
   test('round-trip JSON completo con ordine cour e TTL specifico', () async {
@@ -62,7 +61,6 @@ void main() {
         (rows.last.validUntil.millisecondsSinceEpoch - airing.airingAt * 1000)
             .abs(),
         lessThanOrEqualTo(1000));
-    expect(await db.animeCacheDao.isNearExpiry(1), isFalse);
   });
 
   test('upsert composto aggiorna righe esistenti e rimuove cour obsolete',
@@ -103,7 +101,6 @@ void main() {
         (await db.animeCacheDao.getStaleAnimeSeasons(1))!
             .map((s) => s.seasonNumber),
         [1, 2]);
-    expect(await db.animeCacheDao.isNearExpiry(1), isTrue);
   });
 
   test('scadenza manuale preserva fallback e invalida Yuna solo per la serie',
@@ -141,25 +138,5 @@ void main() {
     expect(await db.animeCacheDao.getStaleYunaIds(1), [101, 102]);
     expect(await db.animeCacheDao.getStaleYunaIds(9), isNull);
     expect(await db.animeCacheDao.getYunaIds(2), isEmpty);
-  });
-
-  test('near expiry usa la prima cour a scadere e supera 80 percento',
-      () async {
-    await db.animeCacheDao.saveAnimeSeasons(1, [season(1), season(2)]);
-    final now = DateTime.now();
-    await (db.update(db.animeSeasonCache)
-          ..where((t) => t.seasonNumber.equals(2)))
-        .write(AnimeSeasonCacheCompanion(
-      cachedAt: Value(now.subtract(const Duration(days: 9))),
-      validUntil: Value(now.add(const Duration(days: 1))),
-    ));
-    expect(await db.animeCacheDao.isNearExpiry(1), isTrue);
-    await (db.update(db.animeSeasonCache)
-          ..where((t) => t.seasonNumber.equals(2)))
-        .write(AnimeSeasonCacheCompanion(
-      cachedAt: Value(now.subtract(const Duration(days: 1))),
-      validUntil: Value(now.add(const Duration(days: 9))),
-    ));
-    expect(await db.animeCacheDao.isNearExpiry(1), isFalse);
   });
 }

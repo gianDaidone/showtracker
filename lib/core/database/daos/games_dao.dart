@@ -22,6 +22,15 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
       (update(trackedGames)..where((t) => t.id.equals(id)))
           .write(TrackedGamesCompanion(userRating: Value(rating), updatedAt: Value(DateTime.now())));
 
+  /// Stato e voto in una sola scrittura: mai uno senza l'altro.
+  Future<void> updateStatusAndRating(
+          int id, MediaStatus status, double? rating) =>
+      (update(trackedGames)..where((t) => t.id.equals(id))).write(
+          TrackedGamesCompanion(
+              status: Value(status),
+              userRating: Value(rating),
+              updatedAt: Value(DateTime.now())));
+
   /// Come `MoviesDao.updateMetadata`: solo titolo, copertina e data di uscita,
   /// senza toccare dati personali e `updatedAt`.
   Future<void> updateMetadata(

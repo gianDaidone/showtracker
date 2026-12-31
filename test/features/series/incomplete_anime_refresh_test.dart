@@ -9,6 +9,7 @@ import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/database/database_provider.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/features/series/data/anilist_service.dart';
+import 'package:showtracker/features/series/data/models/anilist_media.dart';
 import 'package:showtracker/features/series/data/models/normalized_anime_season.dart';
 import 'package:showtracker/features/series/data/tmdb_service.dart';
 import 'package:showtracker/features/series/data/yuna_service.dart';
@@ -36,6 +37,7 @@ void main() {
   late List<Object?> searches;
   late http.Response Function(int id) onMedia;
   late http.Response Function(String title) onSearch;
+  late http.Response Function(int season) onSeason;
 
   Map<String, Object?> media(int id) => {
         'id': id,
@@ -83,9 +85,8 @@ void main() {
     await db.animeCacheDao.expireAnimeCacheForShow(100);
   }
 
-  List<(int, int, int)>? shape(List<NormalizedAnimeSeason>? cours) => cours
-      ?.map((c) => (c.seasonNumber, c.anilistId, c.episodeCount))
-      .toList();
+  List<(int, int, int)>? shape(List<NormalizedAnimeSeason>? cours) =>
+      cours?.map((c) => (c.seasonNumber, c.anilistId, c.episodeCount)).toList();
   Future<List<(int, int, int)>?> load() async =>
       shape(await container.readFuture(animeDataProvider(100).future));
   Future<List<(int, int, int)>?> stored() async =>
@@ -112,16 +113,23 @@ void main() {
       requestedIds.add(variables['id']);
       return onMedia(variables['id'] as int);
     }));
-    tmdbClient = MockClient((_) async => json({
-          'id': 100,
-          'name': 'Anime',
-          'first_air_date': '2011-04-01',
-          'genres': [
-            {'name': 'Animation'}
-          ],
-          'origin_country': ['JP'],
-          'seasons': tmdbSeasons,
-        }));
+    onSeason = (_) => http.Response('', 404);
+    tmdbClient = MockClient((request) async {
+      final segments = request.url.pathSegments;
+      if (segments.contains('season')) {
+        return onSeason(int.parse(segments[segments.indexOf('season') + 1]));
+      }
+      return json({
+        'id': 100,
+        'name': 'Anime',
+        'first_air_date': '2011-04-01',
+        'genres': [
+          {'name': 'Animation'}
+        ],
+        'origin_country': ['JP'],
+        'seasons': tmdbSeasons,
+      });
+    });
     container = ProviderContainer(retry: noProviderRetry, overrides: [
       databaseProvider.overrideWithValue(db),
       tmdbServiceProvider.overrideWithValue(TmdbService(tmdbClient)),
@@ -200,6 +208,70 @@ void main() {
 
     expect(await load(), [(1, 1, 25)]);
     expect(searches, ['Anime']);
+  });
+
+  group('episodi da più stagioni TMDB', () {
+    http.Response season(int number) => json({
+          'season_number': number,
+          'episodes': [
+            for (var e = 1; e <= 2; e++)
+              {'episode_number': e, 'name': 'Episodio $e'}
+          ],
+        });
+
+    setUp(() => db.animeCacheDao.saveAnimeSeasons(100, [
+          for (var n = 1; n <= 3; n++)
+            NormalizedAnimeSeason(
+              seasonNumber: n,
+              tmdbSeasonNumber: n,
+              anilistId: n,
+              episodeCount: 2,
+              status: 'FINISHED',
+              // I titoli AniList sono numerati in modo assoluto.
+              streamingEpisodes: [
+                for (var e = 2 * n - 1; e <= 2 * n; e++)
+                  AniListStreamingEpisode(title: 'Episode $e - Titolo $e'),
+              ],
+            ),
+        ]));
+
+    Future<List<(String, int?)>> show(int number) async => [
+          for (final e in (await container.readFuture(
+                  seasonDetailProvider(showId: 100, seasonNumber: number)
+                      .future))
+              .episodes!)
+            (e.name, e.absoluteEpisodeNumber)
+        ];
+    Future<List<(String, int?)>> saved(int number) async => [
+          for (final e
+              in await db.cacheDao.getSeasonEpisodesIgnoringTtl(100, number))
+            (e.name, e.absoluteEpisodeNumber)
+        ];
+
+    test('se una fallisce le successive si vedono ma non si salvano', () async {
+      onSeason = (n) => n == 2 ? http.Response('', 500) : season(n);
+
+      expect(await show(1), [('Titolo 1', 1), ('Titolo 2', 2)]);
+      expect(await show(3), [('Episodio 1', null), ('Episodio 2', null)]);
+      expect(await saved(1), [('Titolo 1', 1), ('Titolo 2', 2)]);
+      expect(await saved(2), isEmpty);
+      expect(await saved(3), isEmpty);
+
+      // Tornata la rete si completa da sola.
+      onSeason = season;
+      await container.pump(); // Schermata chiusa e riaperta.
+      expect(await show(3), [('Titolo 5', 5), ('Titolo 6', 6)]);
+      expect(await saved(3), [('Titolo 5', 5), ('Titolo 6', 6)]);
+    });
+
+    test('una stagione inesistente su TMDB non blocca il salvataggio',
+        () async {
+      onSeason = (n) => n == 3 ? http.Response('', 404) : season(n);
+
+      expect(await show(2), [('Titolo 3', 3), ('Titolo 4', 4)]);
+      expect(await saved(2), [('Titolo 3', 3), ('Titolo 4', 4)]);
+      expect(await saved(3), isEmpty);
+    });
   });
 
   group('stagione trovata solo per titolo', () {

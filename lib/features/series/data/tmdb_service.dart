@@ -169,6 +169,9 @@ class TmdbService {
 
   // ── Anime: redistribuisce gli episodi TMDB per stagione AniList ────────────
 
+  /// Se una stagione TMDB non si scarica, la numerazione assoluta delle
+  /// successive non è nota: i loro episodi hanno `absoluteEpisodeNumber` nullo,
+  /// nessun titolo di riserva e non vanno salvati.
   Future<Map<int, List<TmdbEpisode>>> getAnimeEpisodesBySeason(
     int tmdbId,
     List<NormalizedAnimeSeason> animeSeasonsData,
@@ -177,6 +180,7 @@ class TmdbService {
 
     // 1. Fetch TMDB seasons
     final tmdbSeasonsMap = <int, List<TmdbEpisode>>{};
+    final failedSeasons = <int>{};
     final tmdbSeasonsToFetch =
         animeSeasonsData.map((s) => s.tmdbSeasonNumber).toSet();
 
@@ -187,7 +191,12 @@ class TmdbService {
           tmdbSeasonsMap[tmdbSeasonNum] =
               season.episodes!.where((e) => e.episodeNumber > 0).toList();
         }
-      } catch (_) {}
+      } catch (e) {
+        // Una stagione che su TMDB non esiste non è un errore momentaneo.
+        if (e is! TmdbException || !e.isNotFound) {
+          failedSeasons.add(tmdbSeasonNum);
+        }
+      }
     }));
 
     if (tmdbSeasonsMap.isEmpty) return {};
@@ -244,11 +253,13 @@ class TmdbService {
     // 4. Distribute TMDB episodes into AniList seasons by matching tmdbSeasonNumber
     final result = <int, List<TmdbEpisode>>{};
     absoluteIdx = 1;
+    var numberingKnown = true;
 
     for (final entry in groupedAniSeasons.entries) {
       final tmdbSeasonNum = entry.key;
       final aniSeasons = entry.value;
       final tmdbEpisodes = tmdbSeasonsMap[tmdbSeasonNum] ?? <TmdbEpisode>[];
+      if (failedSeasons.contains(tmdbSeasonNum)) numberingKnown = false;
 
       var offset = 0;
       for (var i = 0; i < aniSeasons.length; i++) {
@@ -276,7 +287,7 @@ class TmdbService {
           final relativeNum = j + 1;
 
           var name = original.name;
-          if (_isPlaceholderTitle(name)) {
+          if (numberingKnown && _isPlaceholderTitle(name)) {
             final realTitle = titleMap[absoluteIdx];
             if (realTitle != null && realTitle.isNotEmpty) {
               name = realTitle;
@@ -296,7 +307,7 @@ class TmdbService {
             stillPath: original.stillPath,
             airDate: original.airDate,
             voteAverage: original.voteAverage,
-            absoluteEpisodeNumber: absoluteIdx,
+            absoluteEpisodeNumber: numberingKnown ? absoluteIdx : null,
             airingAt: airingAt,
           ));
 

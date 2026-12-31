@@ -7,8 +7,8 @@
 - `YunaService`, `AniListService`, `AniListQueue`: `lib/features/series/data/`.
 - `GithubReleaseService`: `lib/features/update/data/github_release_service.dart`.
 - I provider costruiscono i servizi; non esiste un Repository comune.
-- `lib/core/network/http_client.dart` e `lib/core/constants/api_endpoints.dart`
-  non sono usati dai servizi correnti: non usarli come descrizione del percorso attivo.
+- `lib/core/constants/api_endpoints.dart` non è usato dai servizi correnti: non
+  usarlo come descrizione del percorso attivo.
 
 ## Autenticazione del trasporto
 

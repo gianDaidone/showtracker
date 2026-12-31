@@ -53,6 +53,8 @@
 `rawShowDetailProvider` condivide il dettaglio bilingue; la Future locale alla
 pipeline evita richieste duplicate. `redistributedAnimeEpisodesProvider` condivide
 fetch e ridistribuzione tra cour concorrenti. Non duplicare queste chiamate.
+Se una stagione TMDB fallisce (un 404 non conta), gli episodi delle successive hanno
+`absoluteEpisodeNumber` nullo e nessun titolo AniList: si mostrano ma non si salvano.
 
 ## Episodi e conteggi
 

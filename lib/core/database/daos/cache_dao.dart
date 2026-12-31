@@ -177,11 +177,4 @@ class CacheDao extends DatabaseAccessor<AppDatabase> with _$CacheDaoMixin {
       cachedAt: Value(DateTime.fromMillisecondsSinceEpoch(0)),
     ));
   }
-
-  /// Rimuove definitivamente tutti gli episodi in cache per una serie.
-  Future<void> clearCacheForShow(int tmdbShowId) async {
-    await (delete(cachedEpisodes)
-          ..where((t) => t.tmdbShowId.equals(tmdbShowId)))
-        .go();
-  }
 }

@@ -154,20 +154,20 @@ class TrackedGamesNotifier extends _$TrackedGamesNotifier {
   }
 
   Future<void> markPlayed(int dbId, double rating) async {
-    final dao = ref.read(gamesDaoProvider);
-    await dao.updateStatus(dbId, MediaStatus.completed);
-    await dao.updateRating(dbId, rating);
+    await ref
+        .read(gamesDaoProvider)
+        .updateStatusAndRating(dbId, MediaStatus.completed, rating);
   }
 
   Future<void> markFolded(int dbId) async {
-    final dao = ref.read(gamesDaoProvider);
-    await dao.updateStatus(dbId, MediaStatus.dropped);
-    await dao.updateRating(dbId, null);
+    await ref
+        .read(gamesDaoProvider)
+        .updateStatusAndRating(dbId, MediaStatus.dropped, null);
   }
 
   Future<void> resetToBacklog(int dbId) async {
-    final dao = ref.read(gamesDaoProvider);
-    await dao.updateStatus(dbId, MediaStatus.planToWatch);
-    await dao.updateRating(dbId, null);
+    await ref
+        .read(gamesDaoProvider)
+        .updateStatusAndRating(dbId, MediaStatus.planToWatch, null);
   }
 }
