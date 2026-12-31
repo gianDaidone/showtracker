@@ -78,6 +78,16 @@ class AnimeCacheDao extends DatabaseAccessor<AppDatabase>
     return rows.map(_decodeSeason).toList();
   }
 
+  /// Quando è stato salvato il cour, anche se scaduto. Null se non è in cache.
+  Future<DateTime?> getSeasonCachedAt(int tmdbShowId, int seasonNumber) async {
+    final row = await (select(animeSeasonCache)
+          ..where((t) =>
+              t.tmdbShowId.equals(tmdbShowId) &
+              t.seasonNumber.equals(seasonNumber)))
+        .getSingleOrNull();
+    return row?.cachedAt;
+  }
+
   /// Cache completa, ordinata per cour, senza filtrare le righe scadute.
   /// Ogni id richiesto compare nella mappa, anche quando non ha cache.
   /// Al massimo 900 parametri per query, indipendentemente dal limite del DB.

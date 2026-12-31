@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -122,6 +123,16 @@ void main() {
         .rescheduleNotificationById(100);
   }
 
+  ProviderContainer newContainer() => ProviderContainer(
+        retry: noProviderRetry,
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          tmdbServiceProvider.overrideWithValue(TmdbService(client)),
+          anilistServiceProvider.overrideWithValue(anilist),
+          yunaServiceProvider.overrideWithValue(yuna),
+        ],
+      );
+
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -232,15 +243,7 @@ void main() {
           }),
           200);
     });
-    container = ProviderContainer(
-      retry: noProviderRetry,
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        tmdbServiceProvider.overrideWithValue(TmdbService(client)),
-        anilistServiceProvider.overrideWithValue(anilist),
-        yunaServiceProvider.overrideWithValue(yuna),
-      ],
-    );
+    container = newContainer();
   });
 
   tearDown(() async {
@@ -1080,5 +1083,173 @@ void main() {
     expect(tmdbRequests.where((u) => u.path == '/3/tv/100').length,
         greaterThan(requests));
     expect((await db.showsDao.getById(showId))!.nextEpisodeNumber, isNull);
+  });
+
+  group('cache episodi di un cour in onda', () {
+    late DateTime threeHoursAgo;
+
+    Future<void> saveEpisodes(DateTime cachedAt) =>
+        db.cacheDao.saveSeasonEpisodes([
+          CachedEpisodesCompanion(
+            tmdbShowId: const Value(100),
+            seasonNumber: const Value(1),
+            episodeNumber: const Value(8),
+            name: const Value('In cache'),
+            cachedAt: Value(cachedAt),
+          ),
+        ]);
+
+    Future<String?> firstEpisodeName() async =>
+        (await container.readFuture(
+                seasonDetailProvider(showId: 100, seasonNumber: 1).future))
+            .episodes!
+            .first
+            .name;
+
+    setUp(() =>
+        threeHoursAgo = DateTime.now().subtract(const Duration(hours: 3)));
+
+    test('vicino all’uscita gli episodi salvati restano validi', () async {
+      await db.animeCacheDao.saveAnimeSeasons(100, [
+        season(date: DateTime.now().add(const Duration(hours: 2))),
+      ]);
+      await db
+          .update(db.animeSeasonCache)
+          .write(AnimeSeasonCacheCompanion(cachedAt: Value(threeHoursAgo)));
+      await saveEpisodes(threeHoursAgo);
+
+      expect(await firstEpisodeName(), 'In cache');
+      expect(tmdbRequests.where((u) => u.path.contains('/season/')), isEmpty);
+    });
+
+    test('dopo l’uscita gli episodi salvati prima vengono riscaricati',
+        () async {
+      // Il calendario è già passato alla settimana prossima.
+      await saveCache(fresh: true);
+      await saveEpisodes(threeHoursAgo);
+
+      expect(await firstEpisodeName(), 'Già uscito');
+    });
+  });
+
+  group('avvii a freddo ravvicinati', () {
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late Directory dir;
+    File log() => File('${dir.path}/show_refresh.json');
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('showtracker_refresh');
+      messenger.setMockMethodCallHandler(paths, (_) async => dir.path);
+      isAnime = false;
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(isAnime: Value(false)));
+    });
+    tearDown(() async {
+      messenger.setMockMethodCallHandler(paths, null);
+      await dir.delete(recursive: true);
+    });
+
+    /// Un processo nuovo: restano solo il DB e i file dell'app.
+    Future<void> coldStart() async {
+      container.dispose();
+      container = newContainer();
+      tmdbRequests.clear();
+      notificationCalls.clear();
+      await container
+          .read(trackedShowsProvider.notifier)
+          .rescheduleAllNotifications();
+    }
+
+    Map<Object?, Object?> scheduled() =>
+        notificationCalls.singleWhere((c) => c.method == 'zonedSchedule')
+            .arguments as Map;
+
+    test('serie appena aggiornata: niente rete, stessa notifica', () async {
+      await coldStart();
+      expect(tmdbRequests, isNotEmpty);
+      final first = scheduled();
+
+      await coldStart();
+      expect(tmdbRequests, isEmpty);
+      expect(scheduled(), first);
+    });
+
+    test('anime appena aggiornato: resta l’orario preciso', () async {
+      isAnime = true;
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(isAnime: Value(true)));
+      await saveCache(fresh: true);
+      await coldStart();
+      final first = scheduled();
+
+      await coldStart();
+      expect(tmdbRequests, isEmpty);
+      expect(scheduled(), first);
+      expect(
+          DateTime.parse(first['scheduledDateTimeISO8601'] as String)
+              .isAtSameMomentAs(nextWeek),
+          isTrue);
+    });
+
+    test('aggiornata da ore, registro nel futuro o illeggibile: si richiede',
+        () async {
+      await coldStart();
+      final saved = jsonDecode(await log().readAsString()) as Map;
+      for (final shift in [const Duration(hours: -7), const Duration(days: 1)]) {
+        (saved['100'] as Map)['at'] =
+            DateTime.now().add(shift).millisecondsSinceEpoch;
+        await log().writeAsString(jsonEncode(saved));
+        await coldStart();
+        expect(tmdbRequests, isNotEmpty, reason: '$shift');
+      }
+      await log().writeAsString('{');
+      await coldStart();
+      expect(tmdbRequests, isNotEmpty);
+    });
+
+    test('prossimo episodio uscito o cambiato: si richiede', () async {
+      for (final change in [
+        TrackedShowsCompanion(nextEpisodeAirDate: Value(yesterday)),
+        const TrackedShowsCompanion(nextEpisodeNumber: Value(3)),
+      ]) {
+        await coldStart();
+        await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+            .write(change);
+        await coldStart();
+        expect(tmdbRequests, isNotEmpty);
+        expect((await db.showsDao.getById(showId))!.nextEpisodeNumber, 9);
+      }
+    });
+
+    test('aggiornamento fallito o parziale: si richiede', () async {
+      tmdbOffline = true;
+      await coldStart();
+      tmdbOffline = false;
+      await coldStart();
+      expect(tmdbRequests, isNotEmpty);
+
+      // Anime con AniList irraggiungibile: resta la copia scaduta.
+      isAnime = true;
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(isAnime: Value(true)));
+      await saveCache();
+      anilist.offline = true;
+      await log().delete();
+      await coldStart();
+      await coldStart();
+      expect(tmdbRequests, isNotEmpty);
+    });
+
+    test('nello stesso processo la scansione successiva richiede sempre',
+        () async {
+      await coldStart();
+      tmdbRequests.clear();
+      await container
+          .read(trackedShowsProvider.notifier)
+          .rescheduleAllNotifications();
+      expect(tmdbRequests, isNotEmpty);
+    });
   });
 }

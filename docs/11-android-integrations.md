@@ -15,6 +15,12 @@ Fonti: `lib/core/services/notification_service.dart`,
   prompt e auth. Scansioni concorrenti condividono una Future in-flight.
   Al ritorno nell'app la ripete solo dopo 6 ore; dalla seconda scansione i dettagli
   vengono richiesti di nuovo, perché le card tengono vivi quelli precedenti.
+- La prima scansione di un processo non richiede le serie aggiornate da meno di 6 ore
+  (`ShowRefreshLog`): ripianifica la notifica dai dati salvati, perché l'arresto forzato
+  elimina gli allarmi. Le richiede comunque se il prossimo episodio è già uscito o è
+  cambiato, se la cache dei cour è scaduta o se l'ultimo aggiornamento era incompleto
+  (snapshot locale, AniList o stagione non disponibili). Le scansioni successive nello
+  stesso processo non saltano nulla.
 - Notifiche solo per serie che le ammettono (`wantsEpisodeNotifications`: non
   completate né abbandonate). `_scheduleNotification` rilegge lo stato dal DB prima e
   dopo la pianificazione e cancella se la serie non è attiva o non esiste più.
@@ -45,8 +51,9 @@ Fonti: `lib/core/services/notification_service.dart`,
   (vedi [third_party/README.md](../third_party/README.md)), registrato in
   `ShowTrackerApplication` così vale anche quando l'allarme avvia il processo.
 - Locandina come `largeIcon`: scaricata (TMDB w342) alla pianificazione in
-  `notification_posters/<tmdbId>.jpg` del supporto app, sovrascritta a ogni
-  riprogrammazione. Se il download fallisce la notifica esce senza immagine.
+  `notification_posters/<tmdbId>.jpg` del supporto app. `<tmdbId>.jpg.url` conserva
+  l'indirizzo di origine: il file si riscarica solo se cambia o se manca.
+  Se il download fallisce la notifica esce senza immagine.
 - Debug → «Manda subito» / «Tra N secondi» mostrano «Serie di prova» con la
   locandina inclusa `debug_notification_poster` (protetta in `raw/keep.xml`).
 - Test del testo e MethodChannel non provano consegna OS con app chiusa.

@@ -214,19 +214,28 @@ class NotificationService {
       ))}</b><br>${exactTime ? 'In onda ora' : 'Disponibile oggi'}';
 
   /// Scarica la locandina in un file stabile per serie, letto da Android
-  /// quando la notifica scatta. Senza rete o file system resta null e la
-  /// notifica esce senza immagine.
+  /// quando la notifica scatta. Accanto resta l'indirizzo di origine: finché non
+  /// cambia il file si riusa. Senza rete o file system resta null e la notifica
+  /// esce senza immagine.
   static Future<String?> _posterFile(String? url, int tmdbId) async {
     if (url == null || url.isEmpty) return null;
     final client = http.Client();
     try {
       final dir = await getApplicationSupportDirectory();
       final file = File('${dir.path}/notification_posters/$tmdbId.jpg');
+      final source = File('${file.path}.url');
+      if (await file.exists() &&
+          await source.exists() &&
+          await source.readAsString() == url) {
+        return file.path;
+      }
       final response = await apiRequest(client, 'GET', Uri.parse(url),
           timeout: const Duration(seconds: 10), maxBytes: 2 * 1024 * 1024);
       if (response.statusCode != 200) return null;
       await file.parent.create(recursive: true);
       await file.writeAsBytes(response.bodyBytes, flush: true);
+      // Per ultimo: una scrittura interrotta non deve sembrare completa.
+      await source.writeAsString(url, flush: true);
       return file.path;
     } catch (e) {
       debugPrint('Locandina notifica non disponibile: ${e.runtimeType}');

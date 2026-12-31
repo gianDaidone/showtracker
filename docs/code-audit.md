@@ -266,6 +266,11 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 11. Episodi anime riscaricati quasi sempre vicino all'uscita
 
+> **Risolto il 2026-12-31 (gruppo F).** Gli episodi di un cour in onda valgono fino alla
+> prossima uscita se salvati dopo il calendario del cour. Quelli precedenti sono scaduti:
+> prima, a uscita avvenuta, restavano validi per giorni. Test in
+> `upcoming_episode_sync_test.dart`.
+
 - **Dove:** `normalized_anime_season.dart:114-126`, `series_providers.dart:593-600`.
 - **Stato:** confermato (test).
 - **Scenario:** la durata della cache è «tempo mancante all'episodio», ma viene
@@ -332,7 +337,7 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 | Problema | Dove | Correzione minima |
 | --- | --- | --- |
-| A ogni avvio a freddo due richieste per ogni serie attiva, anche se appena aggiornata; la locandina della notifica viene sempre riscaricata | `series_providers.dart:991`, `notification_service.dart:212` | Saltare le serie aggiornate da poco e riusare la locandina se l'indirizzo non cambia |
+| **Risolto (gruppo F).** A ogni avvio a freddo due richieste per ogni serie attiva, anche se appena aggiornata; la locandina della notifica viene sempre riscaricata | `series_providers.dart:991`, `notification_service.dart:212` | Saltare le serie aggiornate da poco e riusare la locandina se l'indirizzo non cambia |
 | Se una stagione TMDB fallisce, numerazione assoluta e titoli di riserva delle successive possono essere errati | `tmdb_service.dart:183-303` | Non salvare l'elenco se una stagione è fallita |
 | Aggiunta di una serie e dei suoi conteggi non atomica; stato e voto dei giochi salvati in due passaggi | `series_providers.dart:820`, fine di `games_providers.dart` | Una transazione |
 | Conteggio dei visti ottenuto caricando tutte le righe | `series_providers.dart:1165-1173` | Solo se una misura lo giustifica |
@@ -425,7 +430,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | C — **risolto** | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
 | D — **risolto** | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
 | E — **risolto** | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
-| F | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
+| F — **risolto** | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
 | G | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
 | H | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
 | I | Codice morto e documentazione | Resto della tabella bassa | Basso | Piccolo |

@@ -80,10 +80,13 @@ I payload API non coincidono con i record DB né con il formato sync.
 | Cour `HIATUS` | 14 giorni |
 | Cour `NOT_YET_RELEASED` | 7 giorni |
 | Altri stati cour | 30 giorni |
+| Episodi di un cour `RELEASING` | Se salvati dopo il cour, fino al prossimo airing; se precedenti, scaduti. 6 ore se l'airing è assente o trascorso |
+| Episodi degli altri cour | Come il cour |
 | Discovery | Retention in memoria 30 minuti, non tabella Drift dedicata |
 
-Fonti TTL: `_seasonCacheTtl` in `series_providers.dart` e
-`NormalizedAnimeSeason.cacheTtl`. Il commento a `CacheDao.ttlDays` nella tabella
+Fonti TTL: `_seasonCacheTtl` e `_courEpisodesTtl` in `series_providers.dart`,
+`NormalizedAnimeSeason.cacheTtl`. Quest'ultima è il tempo che manca all'uscita: non
+confrontarla con l'età di un dato già salvato. Il commento a `CacheDao.ttlDays` nella tabella
 episodi è obsoleto: quel campo non definisce la policy attuale.
 
 - `getFreshAnimeSeasons` richiede che l'insieme letto sia fresco; il fallback
@@ -91,6 +94,9 @@ episodi è obsoleto: quel campo non definisce la policy attuale.
 - Refresh manuale: `expireAnimeCacheForShow` scade cour e mapping Yuna;
   `expireCacheForShow` scade episodi. Non sostituire con cancellazione.
 - La presenza di `clearCacheForShow` nel DAO non ne autorizza l'uso per il refresh.
+- `show_refresh.json` nel supporto app (`ShowRefreshLog`) registra l'ultimo aggiornamento
+  completo di ogni serie attiva per la scansione d'avvio ([11](11-android-integrations.md)).
+  Non è un dato personale né autorevole: se manca le serie vengono solo richieste di nuovo.
 - Cache delle immagini e file dei widget hanno un ciclo diverso da Drift;
   non è implementato un pruning globale applicativo.
 
