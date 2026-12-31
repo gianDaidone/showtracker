@@ -392,7 +392,7 @@ class _NextEpisodeInfo {
   final bool exactTime;
 
   /// L'episodio manca perché i dati non erano disponibili, non perché non sia
-  /// annunciato: non autorizza a cancellare la notifica già pianificata.
+  /// annunciato: non autorizza a cancellare il puntatore salvato né la notifica.
   final bool unavailable;
 
   const _NextEpisodeInfo({
@@ -900,6 +900,8 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
         : detail.numberOfSeasons;
 
     final next = await _resolveNextEpisode(detail);
+    // Dati mancanti o scaduti non smentiscono il prossimo episodio salvato.
+    final updateNext = next.isKnown || await _confirmsNoNext(detail, next);
     if (!current()) return;
     final db = ref.read(databaseProvider);
     await db.transaction(() async {
@@ -916,20 +918,25 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
           show.totalEpisodes != effectiveTotal ||
           show.totalSeasons != effectiveSeasons ||
           show.tmdbStatus != detail.status ||
-          show.nextEpisodeNumber != next.episode ||
-          show.nextEpisodeSeason != next.season ||
-          show.nextEpisodeName != next.name ||
-          show.nextEpisodeAirDate != next.airDate) {
+          (updateNext &&
+              (show.nextEpisodeNumber != next.episode ||
+                  show.nextEpisodeSeason != next.season ||
+                  show.nextEpisodeName != next.name ||
+                  show.nextEpisodeAirDate != next.airDate))) {
         await ref.read(showsDaoProvider).updateShowMetadata(
               dbId,
               effectiveTotal,
               effectiveSeasons,
               detail.status,
               title: Value(title),
-              nextEpisodeNumber: Value(next.episode),
-              nextEpisodeSeason: Value(next.season),
-              nextEpisodeName: Value(next.name),
-              nextEpisodeAirDate: Value(next.airDate),
+              nextEpisodeNumber:
+                  updateNext ? Value(next.episode) : const Value.absent(),
+              nextEpisodeSeason:
+                  updateNext ? Value(next.season) : const Value.absent(),
+              nextEpisodeName:
+                  updateNext ? Value(next.name) : const Value.absent(),
+              nextEpisodeAirDate:
+                  updateNext ? Value(next.airDate) : const Value.absent(),
             );
       }
 
@@ -1150,6 +1157,17 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
     return null;
   }
 
+  /// L'assenza di un episodio in [next] è una conferma, non un dato mancante?
+  /// Un calendario AniList scaduto non dimostra che l'episodio sia sparito.
+  Future<bool> _confirmsNoNext(
+          TmdbShowDetail detail, _NextEpisodeInfo next) async =>
+      !next.unavailable &&
+      (!detail.isAnime ||
+          await ref
+                  .read(animeCacheDaoProvider)
+                  .getFreshAnimeSeasons(detail.id) !=
+              null);
+
   Future<void> _scheduleNotification(TmdbShowDetail detail) async {
     if (detail.isLocalSnapshot) return;
     final next = await _resolveNextEpisode(detail);
@@ -1160,14 +1178,7 @@ class TrackedShowsNotifier extends _$TrackedShowsNotifier {
       return;
     }
     if (!next.isKnown || next.airDate == null) {
-      // Un calendario AniList scaduto non dimostra che l'episodio sia sparito.
-      final reliable = !next.unavailable &&
-          (!detail.isAnime ||
-              await ref
-                      .read(animeCacheDaoProvider)
-                      .getFreshAnimeSeasons(detail.id) !=
-                  null);
-      if (reliable) {
+      if (await _confirmsNoNext(detail, next)) {
         await NotificationService.cancel(detail.id, automatic: true);
       }
       return;

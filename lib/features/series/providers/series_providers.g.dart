@@ -402,7 +402,7 @@ final class TrackedShowsNotifierProvider
 }
 
 String _$trackedShowsNotifierHash() =>
-    r'7f78b7e84e0dd52c1b58cd8fad19e9df8f81b330';
+    r'0f04c103aaeaf1ad8a5fcb78bab504a9bec5e830';
 
 abstract class _$TrackedShowsNotifier
     extends $StreamNotifier<List<TrackedShow>> {

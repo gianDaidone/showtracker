@@ -911,6 +911,57 @@ void main() {
     });
   });
 
+  group('dati anime non disponibili: il prossimo episodio salvato resta', () {
+    late DateTime today;
+
+    setUp(() async {
+      // Uscito oggi: la copia AniList scade proprio a quell'ora.
+      final now = DateTime.now();
+      today = DateTime(now.year, now.month, now.day);
+      await db.animeCacheDao.saveAnimeSeasons(100, [season(date: today)]);
+      await db.animeCacheDao.expireAnimeCacheForShow(100);
+      await db.animeCacheDao.saveYunaIds(100, [200]);
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(TrackedShowsCompanion(nextEpisodeAirDate: Value(today)));
+      anilist.offline = true;
+    });
+
+    Future<void> expectStillUpcoming() async {
+      final show = (await db.showsDao.getById(showId))!;
+      expect(show.nextEpisodeSeason, 1);
+      expect(show.nextEpisodeNumber, 8);
+      expect(show.nextEpisodeAirDate, today);
+      final items = await container.readFuture(upcomingEpisodesProvider.future);
+      expect(items.single.episode.episodeNumber, 8);
+    }
+
+    test('durante la manutenzione, poi avanza quando AniList risponde',
+        () async {
+      final notifier = container.read(trackedShowsProvider.notifier);
+      await notifier.rescheduleAllNotifications();
+      await expectStillUpcoming();
+
+      anilist.offline = false;
+      await notifier.rescheduleAllNotifications();
+      final show = (await db.showsDao.getById(showId))!;
+      expect(show.nextEpisodeNumber, 9);
+      expect(show.nextEpisodeAirDate, nextWeek);
+    });
+
+    test('aprendo il dettaglio, che aggiorna comunque gli altri metadati',
+        () async {
+      await (db.update(db.trackedShows)..where((t) => t.id.equals(showId)))
+          .write(const TrackedShowsCompanion(title: Value('Titolo vecchio')));
+      final detail = await container.readFuture(showDetailProvider(100).future);
+      await container
+          .read(trackedShowsProvider.notifier)
+          .syncMetadata(detail, showId);
+
+      await expectStillUpcoming();
+      expect((await db.showsDao.getById(showId))!.title, 'Anime');
+    });
+  });
+
   test('una scansione successiva non riusa i dettagli tenuti vivi dalle card',
       () async {
     isAnime = false;

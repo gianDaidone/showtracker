@@ -171,6 +171,13 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
   cancellare la notifica se la serie non è attiva o non esiste più.
 - **Rischio:** basso. **Impegno:** piccolo.
 
+> **Aggiunta del 2026-12-31, fuori dai punti originali.** Se AniList non rispondeva,
+> la manutenzione e l'apertura del dettaglio azzeravano anche il prossimo episodio
+> salvato di un anime: quello in uscita oggi spariva da «In Uscita» fino al successivo
+> aggiornamento riuscito. Ora il dato si azzera solo quando l'assenza è confermata, con
+> lo stesso criterio della notifica. Test in `upcoming_episode_sync_test.dart`; provato
+> su emulatore con AniList irraggiungibile, dalla lista e dal dettaglio.
+
 ### 7. Le stagioni sparite da TMDB restano nei conteggi
 
 - **Dove:** `lib/core/database/daos/shows_dao.dart:182-203`,

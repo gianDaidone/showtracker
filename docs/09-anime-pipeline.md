@@ -60,6 +60,8 @@ fetch e ridistribuzione tra cour concorrenti. Non duplicare queste chiamate.
   mapping usa dati stale/locali o una stagione parziale vuota. Non entra nel
   ramo stagione TMDB regolare.
 - `syncMetadata` ignora snapshot locali e anime senza `animeSeasonsData`.
+  Azzera `nextEpisode*` solo se l'assenza è confermata: con copia AniList scaduta
+  o stagione segnaposto non scaricata il puntatore salvato resta.
 - `_effectiveTotalEpisodes` somma i cour quando disponibili; somma zero ripiega
   sul totale TMDB. Non interpretare zero come conferma di assenza episodi.
 - `NextEpisodeCard` conserva i conteggi cour DB durante indisponibilità AniList.
