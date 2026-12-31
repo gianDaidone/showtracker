@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncNotifierProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -26,9 +27,27 @@ final movieSearchProvider = AsyncNotifierProvider.autoDispose
   ),
 );
 
+/// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+/// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
 @riverpod
-Future<TmdbMovieDetail> movieDetail(Ref ref, int tmdbId) {
-  return ref.watch(tmdbServiceProvider).getMovieDetails(tmdbId);
+Future<TmdbMovieDetail> movieDetail(Ref ref, int tmdbId) async {
+  final dao = ref.watch(moviesDaoProvider);
+  final detail = await ref.watch(tmdbServiceProvider).getMovieDetails(tmdbId);
+  // Superato da un cambio di credenziali o da un nuovo aggiornamento.
+  if (!ref.mounted) return detail;
+  try {
+    await dao.updateMetadata(
+      tmdbId,
+      title: detail.title,
+      posterPath: detail.posterPath,
+      releaseYear: detail.year,
+      releaseDate: detail.releaseDateParsed,
+    );
+  } catch (e) {
+    // Il dettaglio resta consultabile anche se il salvataggio fallisce.
+    debugPrint('Metadati del film $tmdbId non salvati: ${e.runtimeType}');
+  }
+  return detail;
 }
 
 // ── DB: film tracciati (stream reattivo) ──────────────────────────────────────

@@ -8,13 +8,20 @@ part of 'movies_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+/// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
 
 @ProviderFor(movieDetail)
 final movieDetailProvider = MovieDetailFamily._();
 
+/// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+/// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
+
 final class MovieDetailProvider extends $FunctionalProvider<
         AsyncValue<TmdbMovieDetail>, TmdbMovieDetail, FutureOr<TmdbMovieDetail>>
     with $FutureModifier<TmdbMovieDetail>, $FutureProvider<TmdbMovieDetail> {
+  /// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+  /// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
   MovieDetailProvider._(
       {required MovieDetailFamily super.from, required int super.argument})
       : super(
@@ -61,7 +68,10 @@ final class MovieDetailProvider extends $FunctionalProvider<
   }
 }
 
-String _$movieDetailHash() => r'6071c179926675ec602869873929d4bb2894aebe';
+String _$movieDetailHash() => r'eca531bfaa335834879abf0b7edd5a3014dc35c9';
+
+/// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+/// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
 
 final class MovieDetailFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<TmdbMovieDetail>, int> {
@@ -73,6 +83,9 @@ final class MovieDetailFamily extends $Family
           $allTransitiveDependencies: null,
           isAutoDispose: true,
         );
+
+  /// Se il film è in libreria, il dettaglio online ne aggiorna anche i metadati
+  /// salvati: è l'unico momento in cui un'uscita rinviata viene corretta.
 
   MovieDetailProvider call(
     int tmdbId,

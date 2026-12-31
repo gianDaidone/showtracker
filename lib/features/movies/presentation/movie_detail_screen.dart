@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/riverpod_utils.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/animated_refresh_button.dart';
@@ -28,6 +29,8 @@ class MovieDetailScreen extends ConsumerWidget {
           : null,
       backgroundColor: AppColors.background,
       body: detailAsync.when(
+        // Un aggiornamento fallito non toglie il dettaglio già visibile.
+        skipError: true,
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
@@ -111,50 +114,19 @@ class _DetailBody extends ConsumerWidget {
 
 // ── Refresh button ────────────────────────────────────────────────────────────
 
-class _RefreshButton extends ConsumerStatefulWidget {
+class _RefreshButton extends StatelessWidget {
   final int tmdbId;
   const _RefreshButton({required this.tmdbId});
 
   @override
-  ConsumerState<_RefreshButton> createState() => _RefreshButtonState();
-}
-
-class _RefreshButtonState extends ConsumerState<_RefreshButton> {
-  RefreshState _state = RefreshState.idle;
-
-  Future<void> _refresh() async {
-    if (_state != RefreshState.idle) return;
-    setState(() => _state = RefreshState.refreshing);
-
-    try {
-      await Future.wait([
-        Future(() async {
-          ref.invalidate(movieDetailProvider(widget.tmdbId));
-        }),
-        Future.delayed(const Duration(milliseconds: 1500)),
-      ]);
-
-      if (mounted) {
-        setState(() => _state = RefreshState.success);
-        await Future.delayed(const Duration(milliseconds: 1500));
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _state = RefreshState.error);
-        await Future.delayed(const Duration(milliseconds: 1500));
-      }
-    } finally {
-      if (mounted) setState(() => _state = RefreshState.idle);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedRefreshButton(
-      state: _state,
-      onPressed: _refresh,
-    );
-  }
+  Widget build(BuildContext context) => DetailRefreshButton(
+        onRefresh: () async {
+          // Il container, non il ref: la richiesta può finire dopo l'uscita.
+          final container = ProviderScope.containerOf(context, listen: false);
+          container.invalidate(movieDetailProvider(tmdbId));
+          await container.readFuture(movieDetailProvider(tmdbId).future);
+        },
+      );
 }
 
 // ── Track button ──────────────────────────────────────────────────────────────

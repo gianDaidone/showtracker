@@ -105,6 +105,10 @@ Numerazione e fallback anime: [09](09-anime-pipeline.md).
   La data compare nell'intestazione. I giochi in backlog senza una data
   rimangono in fondo sotto «Data da annunciare». I film senza data e in
   stato Da vedere rimangono nel tab Da Vedere.
+- Il dettaglio online di un titolo in libreria ne aggiorna data, titolo e
+  copertina salvati: [03](03-data-local-storage.md). Non esiste un controllo periodico.
+- «Aggiorna» nel dettaglio conferma solo a risposta arrivata. Se fallisce segnala
+  l'errore sul pulsante e lascia visibili i dati già caricati.
 
 ## Ricerca e discovery
 

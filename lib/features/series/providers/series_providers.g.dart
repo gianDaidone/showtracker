@@ -402,7 +402,7 @@ final class TrackedShowsNotifierProvider
 }
 
 String _$trackedShowsNotifierHash() =>
-    r'5dd64865d15a547c50ab4eb0e3720759f7d063d9';
+    r'94fa40ed5367de3b3d62361cd077e6303121b094';
 
 abstract class _$TrackedShowsNotifier
     extends $StreamNotifier<List<TrackedShow>> {
@@ -726,4 +726,4 @@ final class UpcomingEpisodesProvider extends $FunctionalProvider<
   }
 }
 
-String _$upcomingEpisodesHash() => r'0e1d904af16f5aaccde5a7596be191e8213ccbb5';
+String _$upcomingEpisodesHash() => r'77081691a99fc24fb7d0eeb1471517a5b7d3310a';

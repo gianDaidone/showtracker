@@ -50,12 +50,17 @@ final class RawgServiceProvider
 
 String _$rawgServiceHash() => r'8c4574e2544702cba3a70c65335652255d601b3d';
 
+/// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
+
 @ProviderFor(gameDetail)
 final gameDetailProvider = GameDetailFamily._();
+
+/// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
 
 final class GameDetailProvider extends $FunctionalProvider<
         AsyncValue<RawgGameDetail>, RawgGameDetail, FutureOr<RawgGameDetail>>
     with $FutureModifier<RawgGameDetail>, $FutureProvider<RawgGameDetail> {
+  /// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
   GameDetailProvider._(
       {required GameDetailFamily super.from, required int super.argument})
       : super(
@@ -102,7 +107,9 @@ final class GameDetailProvider extends $FunctionalProvider<
   }
 }
 
-String _$gameDetailHash() => r'29cbaa877c1ef79426d904157aedff9d95be6602';
+String _$gameDetailHash() => r'ad40857ab402a1bab4dd5f8864146402843f3ba5';
+
+/// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
 
 final class GameDetailFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<RawgGameDetail>, int> {
@@ -114,6 +121,8 @@ final class GameDetailFamily extends $Family
           $allTransitiveDependencies: null,
           isAutoDispose: true,
         );
+
+  /// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
 
   GameDetailProvider call(
     int rawgId,

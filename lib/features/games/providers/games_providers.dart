@@ -48,9 +48,25 @@ final gameSearchProvider = AsyncNotifierProvider.autoDispose
 
 // ── Dettaglio gioco ───────────────────────────────────────────────────────────
 
+/// Come `movieDetail`: aggiorna anche i metadati salvati in libreria.
 @riverpod
-Future<RawgGameDetail> gameDetail(Ref ref, int rawgId) {
-  return ref.watch(rawgServiceProvider).getGameDetails(rawgId);
+Future<RawgGameDetail> gameDetail(Ref ref, int rawgId) async {
+  final dao = ref.watch(gamesDaoProvider);
+  final detail = await ref.watch(rawgServiceProvider).getGameDetails(rawgId);
+  // Superato da un cambio di credenziali o da un nuovo aggiornamento.
+  if (!ref.mounted) return detail;
+  try {
+    await dao.updateMetadata(
+      rawgId,
+      title: detail.name,
+      coverUrl: detail.coverUrl,
+      releaseDate: detail.releaseDateParsed,
+    );
+  } catch (e) {
+    // Il dettaglio resta consultabile anche se il salvataggio fallisce.
+    debugPrint('Metadati del gioco $rawgId non salvati: ${e.runtimeType}');
+  }
+  return detail;
 }
 
 // ── Screenshot gioco ──────────────────────────────────────────────────────────

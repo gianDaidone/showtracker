@@ -99,6 +99,11 @@ episodi è obsoleto: quel campo non definisce la policy attuale.
 - `updatedAt` di serie/episodi/film/giochi serve alla sync; può essere null per
   compatibilità. La sync usa il fallback ad `addedAt` sui media.
 - Hydration film/giochi aggiorna soltanto metadati e preserva timestamp/personale.
+- `movieDetailProvider` e `gameDetailProvider` allineano il record in libreria con
+  `MoviesDao.updateMetadata` / `GamesDao.updateMetadata`: solo titolo, copertina e data,
+  mai `updatedAt` né dati personali, nessuna scrittura se nulla cambia. Una data assente
+  online azzera quella salvata; titolo e copertina assenti no. I segnaposto
+  `Sconosciuto` restano all'hydration, che ne compila tutti i campi.
 - Il formato wire sync usa secondi Unix: non trasferire millisecondi senza una
   modifica esplicita del contratto. Conflitti e unione: [10](10-p2p-sync.md).
 

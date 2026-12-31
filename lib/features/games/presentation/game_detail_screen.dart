@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/riverpod_utils.dart';
 import '../../../core/services/app_toast.dart';
 import '../../../core/widgets/animated_refresh_button.dart';
 import '../../../core/widgets/media_detail.dart';
@@ -43,6 +44,8 @@ class GameDetailScreen extends ConsumerWidget {
           : null,
       backgroundColor: AppColors.background,
       body: detailAsync.when(
+        // Un aggiornamento fallito non toglie il dettaglio già visibile.
+        skipError: true,
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
@@ -895,52 +898,23 @@ class _TrailerPlayerState extends State<_TrailerPlayer> {
 
 // ── Refresh button ────────────────────────────────────────────────────────────
 
-class _RefreshButton extends ConsumerStatefulWidget {
+class _RefreshButton extends StatelessWidget {
   final int rawgId;
   const _RefreshButton({required this.rawgId});
 
   @override
-  ConsumerState<_RefreshButton> createState() => _RefreshButtonState();
-}
-
-class _RefreshButtonState extends ConsumerState<_RefreshButton> {
-  RefreshState _state = RefreshState.idle;
-
-  Future<void> _refresh() async {
-    if (_state != RefreshState.idle) return;
-    setState(() => _state = RefreshState.refreshing);
-
-    try {
-      await Future.wait([
-        Future(() async {
-          ref.invalidate(gameDetailProvider(widget.rawgId));
-          ref.invalidate(gameScreenshotsProvider(widget.rawgId));
-          ref.invalidate(gameTrailersProvider(widget.rawgId));
-        }),
-        Future.delayed(const Duration(milliseconds: 1500)),
-      ]);
-
-      if (mounted) {
-        setState(() => _state = RefreshState.success);
-        await Future.delayed(const Duration(milliseconds: 1500));
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _state = RefreshState.error);
-        await Future.delayed(const Duration(milliseconds: 1500));
-      }
-    } finally {
-      if (mounted) setState(() => _state = RefreshState.idle);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedRefreshButton(
-      state: _state,
-      onPressed: _refresh,
-    );
-  }
+  Widget build(BuildContext context) => DetailRefreshButton(
+        onRefresh: () async {
+          // Il container, non il ref: la richiesta può finire dopo l'uscita.
+          final container = ProviderScope.containerOf(context, listen: false);
+          container.invalidate(gameDetailProvider(rawgId));
+          await container.readFuture(gameDetailProvider(rawgId).future);
+          // Solo a rete funzionante: se falliscono diventano liste vuote e
+          // toglierebbero galleria e trailer già visibili.
+          container.invalidate(gameScreenshotsProvider(rawgId));
+          container.invalidate(gameTrailersProvider(rawgId));
+        },
+      );
 }
 
 // ── Track button ──────────────────────────────────────────────────────────────

@@ -1,18 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/database/database_provider.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/features/games/data/models/rawg_game_detail.dart';
+import 'package:showtracker/features/games/data/rawg_service.dart';
 import 'package:showtracker/features/games/providers/games_providers.dart';
 
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
+  late Map<String, Object?> remote;
   const detail = RawgGameDetail(
     id: 100,
     slug: 'gioco',
@@ -27,6 +32,8 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     container = ProviderContainer(retry: noProviderRetry, overrides: [
       databaseProvider.overrideWithValue(db),
+      rawgServiceProvider.overrideWithValue(RawgService(MockClient(
+          (_) async => http.Response(jsonEncode(remote), 200)))),
     ]);
     // Riverpod 3 mette in pausa gli stream senza listener, anche keepAlive.
     container.listen(trackedGamesProvider, (_, __) {});
@@ -119,5 +126,72 @@ void main() {
     expect(game.playtime, isNull);
     expect(game.platforms, isNull);
     expect(game.voteAverage, isNull);
+  });
+
+  group('dettaglio online di un gioco in libreria', () {
+    final personal = DateTime.utc(2026, 2, 3);
+
+    Future<TrackedGame> seed(
+        {String title = 'Titolo vecchio', DateTime? releaseDate}) async {
+      await db.gamesDao.insertGame(TrackedGamesCompanion(
+        rawgId: const Value(100),
+        title: Value(title),
+        coverUrl: const Value('https://example.test/vecchia.jpg'),
+        status: const Value(MediaStatus.paused),
+        userRating: const Value(6.5),
+        userNotes: const Value('nota'),
+        playtime: const Value(12),
+        releaseDate: Value(releaseDate),
+        addedAt: Value(personal),
+        updatedAt: Value(personal),
+      ));
+      return (await db.gamesDao.getByRawgId(100))!;
+    }
+
+    test('data annunciata, titolo e copertina senza toccare i dati personali',
+        () async {
+      final before = await seed();
+      remote = {
+        'id': 100,
+        'slug': 'gioco',
+        'name': 'Titolo nuovo',
+        'background_image': 'https://example.test/nuova.jpg',
+        'released': '2036-06-01',
+        'playtime': 40,
+      };
+      await container.readFuture(gameDetailProvider(100).future);
+      expect(
+        await db.gamesDao.getByRawgId(100),
+        before.copyWith(
+          title: 'Titolo nuovo',
+          coverUrl: const Value('https://example.test/nuova.jpg'),
+          releaseDate: Value(DateTime(2036, 6, 1)),
+        ),
+      );
+    });
+
+    test('data ritirata: torna senza data, la copertina resta', () async {
+      final before = await seed(releaseDate: DateTime(2035, 12, 1));
+      remote = {'id': 100, 'slug': 'gioco', 'name': 'Titolo vecchio'};
+      await container.readFuture(gameDetailProvider(100).future);
+      expect(await db.gamesDao.getByRawgId(100),
+          before.copyWith(releaseDate: const Value(null)));
+    });
+
+    test('assente o segnaposto: nessuna scrittura', () async {
+      remote = {
+        'id': 100,
+        'slug': 'gioco',
+        'name': 'Gioco',
+        'released': '2036-06-01',
+      };
+      await container.readFuture(gameDetailProvider(100).future);
+      expect(await db.gamesDao.getByRawgId(100), isNull);
+
+      final before = await seed(title: 'Sconosciuto');
+      container.invalidate(gameDetailProvider(100));
+      await container.readFuture(gameDetailProvider(100).future);
+      expect(await db.gamesDao.getByRawgId(100), before);
+    });
   });
 }

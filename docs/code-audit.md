@@ -101,6 +101,14 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 4. Le date di film e giochi non vengono mai aggiornate
 
+> **Risolto il 2026-12-31 (gruppo B).** Quando arriva il dettaglio online di un titolo in
+> libreria, data, titolo e copertina salvati vengono allineati; stato, voto, note e
+> `updatedAt` non cambiano. Una data ritirata viene tolta, un titolo o una copertina
+> mancanti no. Test in `movies_providers_test.dart` e `games_providers_test.dart`;
+> provato su emulatore con un film e un gioco salvati apposta con la data sbagliata.
+> Resta un limite: la data si corregge solo aprendo il dettaglio o premendo «aggiorna»;
+> nessun controllo periodico aggiorna i titoli mai riaperti.
+
 - **Dove:** `lib/features/movies/providers/movies_providers.dart:57`,
   `lib/features/games/providers/games_providers.dart:119`; i pulsanti in
   `movie_detail_screen.dart:132` e `game_detail_screen.dart:916` ricaricano solo la
@@ -187,6 +195,12 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 - **Rischio:** medio. **Impegno:** medio.
 
 ### 10. Pulsante «aggiorna» di film e giochi
+
+> **Risolto il 2026-12-31 (gruppo B).** Il pulsante, ora condiviso tra film e giochi,
+> attende la risposta; se fallisce mostra l'errore e la pagina resta com'era, compresi
+> galleria e trailer dei giochi. Test in `media_refresh_test.dart`; provato su emulatore
+> con rete normale, in modalità aereo e, per i giochi, con rete lenta. Senza rete
+> l'errore può richiedere fino a 20 secondi, il limite di tempo delle richieste.
 
 - **Dove:** `movie_detail_screen.dart:126-155`, `game_detail_screen.dart:909-935`.
 - **Stato:** confermato (test offline sui film; codice per il resto).
@@ -349,7 +363,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | Gruppo | Contenuto | Punti | Rischio | Impegno |
 | --- | --- | --- | --- | --- |
 | A — **risolto** | Non salvare numerazioni anime incomplete | 1, 2 | Basso | Piccolo |
-| B | Aggiornare date di film e giochi, pulsante «aggiorna» affidabile | 4, 10 | Basso | Piccolo |
+| B — **risolto** | Aggiornare date di film e giochi, pulsante «aggiorna» affidabile | 4, 10 | Basso | Piccolo |
 | C | Aggiornare al ritorno nell'app, notifiche solo per serie attive, avvio protetto | 5, 6, 12 | Basso | Piccolo-medio |
 | D | Stagioni sparite e anime divisi in due (solo caso A del punto 8) | 7, 8 | Medio-basso | Piccolo-medio |
 | E | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |

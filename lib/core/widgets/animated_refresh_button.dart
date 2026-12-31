@@ -183,3 +183,42 @@ class AnimatedRefreshButton extends StatelessWidget {
     );
   }
 }
+
+/// Pulsante «aggiorna» dei dettagli film e giochi: attende [onRefresh] e ne
+/// mostra l'esito. Se fallisce, i dati già visibili restano alla schermata.
+class DetailRefreshButton extends StatefulWidget {
+  final Future<void> Function() onRefresh;
+  const DetailRefreshButton({super.key, required this.onRefresh});
+
+  @override
+  State<DetailRefreshButton> createState() => _DetailRefreshButtonState();
+}
+
+class _DetailRefreshButtonState extends State<DetailRefreshButton> {
+  RefreshState _state = RefreshState.idle;
+
+  Future<void> _refresh() async {
+    if (_state != RefreshState.idle) return;
+    setState(() => _state = RefreshState.refreshing);
+
+    var ok = true;
+    try {
+      // La durata minima evita un lampo quando la risposta è immediata.
+      await Future.wait([
+        widget.onRefresh(),
+        Future<void>.delayed(const Duration(milliseconds: 1500)),
+      ]);
+    } catch (_) {
+      ok = false;
+    }
+
+    if (!mounted) return;
+    setState(() => _state = ok ? RefreshState.success : RefreshState.error);
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (mounted) setState(() => _state = RefreshState.idle);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AnimatedRefreshButton(state: _state, onPressed: _refresh);
+}

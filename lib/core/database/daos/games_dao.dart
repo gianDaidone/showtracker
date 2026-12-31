@@ -22,6 +22,30 @@ class GamesDao extends DatabaseAccessor<AppDatabase> with _$GamesDaoMixin {
       (update(trackedGames)..where((t) => t.id.equals(id)))
           .write(TrackedGamesCompanion(userRating: Value(rating), updatedAt: Value(DateTime.now())));
 
+  /// Come `MoviesDao.updateMetadata`: solo titolo, copertina e data di uscita,
+  /// senza toccare dati personali e `updatedAt`.
+  Future<void> updateMetadata(
+    int rawgId, {
+    required String title,
+    required String? coverUrl,
+    required DateTime? releaseDate,
+  }) async {
+    final saved = await getByRawgId(rawgId);
+    if (saved == null || saved.title == 'Sconosciuto') return;
+    final updated = saved.copyWith(
+      title: title.isEmpty ? saved.title : title,
+      coverUrl: Value(coverUrl ?? saved.coverUrl),
+      releaseDate: Value(releaseDate),
+    );
+    if (updated == saved) return;
+    await (update(trackedGames)..where((t) => t.id.equals(saved.id)))
+        .write(TrackedGamesCompanion(
+      title: Value(updated.title),
+      coverUrl: Value(updated.coverUrl),
+      releaseDate: Value(updated.releaseDate),
+    ));
+  }
+
   Future<int> deleteGame(int id) =>
       (delete(trackedGames)..where((t) => t.id.equals(id))).go();
 

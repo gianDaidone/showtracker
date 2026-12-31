@@ -1,21 +1,30 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:showtracker/core/database/app_database.dart';
 import 'package:showtracker/core/database/database_provider.dart';
 import 'package:showtracker/core/riverpod_utils.dart';
 import 'package:showtracker/features/movies/data/models/tmdb_movie_detail.dart';
 import 'package:showtracker/features/movies/providers/movies_providers.dart';
+import 'package:showtracker/features/series/data/tmdb_service.dart';
+import 'package:showtracker/features/series/providers/series_providers.dart';
 
 void main() {
   late AppDatabase db;
   late ProviderContainer container;
+  late Map<String, Object?> remote;
   setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     container = ProviderContainer(retry: noProviderRetry, overrides: [
       databaseProvider.overrideWithValue(db),
+      tmdbServiceProvider.overrideWithValue(TmdbService(MockClient(
+          (_) async => http.Response(jsonEncode(remote), 200)))),
     ]);
     // Riverpod 3 mette in pausa gli stream senza listener, anche keepAlive.
     container.listen(trackedMoviesProvider, (_, __) {});
@@ -89,5 +98,73 @@ void main() {
     expect(movie.releaseYear, isNull);
     expect(movie.posterPath, isNull);
     expect(movie.status, MediaStatus.planToWatch);
+  });
+
+  group('dettaglio online di un film in libreria', () {
+    final personal = DateTime.utc(2026, 2, 3);
+
+    Future<TrackedMovy> seed({String title = 'Titolo vecchio'}) async {
+      await db.moviesDao.insertMovie(TrackedMoviesCompanion(
+        tmdbId: const Value(100),
+        title: Value(title),
+        posterPath: const Value('/vecchia.jpg'),
+        status: const Value(MediaStatus.dropped),
+        userRating: const Value(6.5),
+        userNotes: const Value('nota'),
+        releaseYear: const Value(2035),
+        releaseDate: Value(DateTime(2035, 12, 1)),
+        addedAt: Value(personal),
+        updatedAt: Value(personal),
+      ));
+      return (await db.moviesDao.getByTmdbId(100))!;
+    }
+
+    test('aggiorna data, titolo e copertina senza toccare i dati personali',
+        () async {
+      final before = await seed();
+      remote = {
+        'id': 100,
+        'title': 'Titolo nuovo',
+        'poster_path': '/nuova.jpg',
+        'release_date': '2036-06-01',
+      };
+      await container.readFuture(movieDetailProvider(100).future);
+      expect(
+        await db.moviesDao.getByTmdbId(100),
+        before.copyWith(
+          title: 'Titolo nuovo',
+          posterPath: const Value('/nuova.jpg'),
+          releaseYear: const Value(2036),
+          releaseDate: Value(DateTime(2036, 6, 1)),
+        ),
+      );
+    });
+
+    test('data ritirata: torna senza data, titolo e copertina restano',
+        () async {
+      final before = await seed();
+      remote = {'id': 100, 'title': '', 'release_date': ''};
+      await container.readFuture(movieDetailProvider(100).future);
+      expect(
+        await db.moviesDao.getByTmdbId(100),
+        before.copyWith(
+          releaseYear: const Value(null),
+          releaseDate: const Value(null),
+        ),
+      );
+    });
+
+    test('un film non in libreria non viene aggiunto', () async {
+      remote = {'id': 100, 'title': 'Film', 'release_date': '2036-06-01'};
+      await container.readFuture(movieDetailProvider(100).future);
+      expect(await db.moviesDao.getByTmdbId(100), isNull);
+    });
+
+    test('un segnaposto resta al recupero completo della sync', () async {
+      final before = await seed(title: 'Sconosciuto');
+      remote = {'id': 100, 'title': 'Film', 'release_date': '2036-06-01'};
+      await container.readFuture(movieDetailProvider(100).future);
+      expect(await db.moviesDao.getByTmdbId(100), before);
+    });
   });
 }

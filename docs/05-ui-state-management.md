@@ -143,6 +143,9 @@ ShowTrackerApp → MaterialApp.router → GoRouter
 - Componenti riutilizzabili: `lib/core/widgets/` e
   `lib/features/settings/presentation/widgets/settings_widgets.dart`.
 - Riutilizzare `AppToast`, `AnimatedRefreshButton` e `PagedListFooter` dove pertinenti.
+  `DetailRefreshButton` gestisce attesa ed esito per i dettagli film e giochi: la
+  callback deve attendere la richiesta e propagare l'errore. Le due schermate usano
+  `skipError: true`, così un aggiornamento fallito non sostituisce il dettaglio visibile.
 - Layout usa vincoli locali, `LayoutBuilder`, `MediaQuery` e SafeArea; non esiste
   un sistema globale di breakpoint tablet/desktop. Non promettere supporto non verificato.
 - Verificare tastiera, inset inferiori, testo ingrandito e onboarding scorrevole.
