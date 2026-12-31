@@ -9,7 +9,7 @@ la cartella iOS di `third_party/home_widget/` appartiene alla dipendenza.
 
 | Riferimento | Valore nel repository |
 | --- | --- |
-| Versione app | `1.4.0+19` in `pubspec.yaml` |
+| Versione app | `1.4.1+20` in `pubspec.yaml` |
 | Flutter di riferimento | `3.47.6` nella CI e in `.dart_tool/version` locale |
 | Dart documentato per tale SDK | `3.13.5` nel README e nella guida test |
 | Vincolo Dart dichiarato | `>=3.3.0 <4.0.0` in `pubspec.yaml` |
