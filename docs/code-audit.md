@@ -298,6 +298,19 @@ non si ricalcolano quando si riapre l'app. Non serve nessuna riscrittura.
 
 ### 13. Una migrazione del database interrotta non si riprende
 
+> **Risolto il 2026-12-31 (gruppo H).** `onUpgrade` è in un'unica transazione, che
+> comprende anche `PRAGMA user_version`: Drift lo scrive solo dopo il commit e
+> un'interruzione in mezzo avrebbe ripetuto la migrazione. Il passaggio 11 non ignora più
+> qualsiasi errore: controlla se la colonna esiste. I test interrompono ogni istruzione
+> dagli schemi 8-14, con errore e con processo chiuso, foreign key accese e spente.
+>
+> **Chi era esposto:** ogni release con tag (da v1.0.1, schema 13) parte da schema 13 o
+> successivo, e quei passaggi si potevano già ripetere. La correzione protegge quindi le
+> installazioni precedenti alle release e le migrazioni future.
+>
+> **Schemi 1-3 lasciati come sono:** nessun tag o release li contiene e la storia Git
+> inizia dallo schema 8, quindi non esiste un DDL con cui provarli.
+
 - **Dove:** `lib/core/database/app_database.dart:65-165`.
 - **Stato:** confermato (test) l'effetto; probabilità bassa.
 - **Scenario:** Drift salva la versione solo a migrazione finita. Se il processo muore
@@ -441,7 +454,7 @@ Ogni gruppo può essere approvato da solo. L'unico ordine obbligato è A prima d
 | E — **risolto** | Ripristino dei progressi anime e QR ripetuto | 3, 9 | Medio | Medio |
 | F — **risolto** | Cache degli episodi e richieste all'avvio | 11, primo punto basso | Basso | Piccolo |
 | G — **risolto** | Messaggi d'errore e accessibilità | 14, 15 | Basso | Piccolo |
-| H | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
+| H — **risolto** | Migrazioni in transazione | 13 | Medio-basso | Piccolo |
 | I | Codice morto e documentazione | Resto della tabella bassa | Basso | Piccolo |
 
 La numerazione degli anime lunghissimi (caso B del punto 8) resta fuori dal piano: va

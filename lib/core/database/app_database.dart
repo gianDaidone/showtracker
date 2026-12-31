@@ -65,7 +65,8 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
+        // Tutto o niente: se il processo muore restano dati e versione di prima.
+        onUpgrade: (m, from, to) => transaction(() async {
           if (from < 2) {
             await m.addColumn(trackedShows, trackedShows.totalEpisodes);
           }
@@ -120,10 +121,12 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(animeSeasonCache);
           }
           if (from < 11) {
-            try {
+            // Lo schema 10 ha già la colonna.
+            final columns =
+                await customSelect('PRAGMA table_info(tracked_shows)').get();
+            if (!columns
+                .any((c) => c.read<String>('name') == 'last_watched_at')) {
               await m.addColumn(trackedShows, trackedShows.lastWatchedAt);
-            } catch (_) {
-              // Ignore if it already exists from a previous partial migration
             }
           }
           if (from < 12) {
@@ -158,7 +161,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(syncSessions);
             await m.createTable(syncItems);
           }
-        },
+          // Drift scrive la versione solo dopo il commit: un'interruzione in
+          // mezzo farebbe ripetere la migrazione su uno schema già aggiornato.
+          await customStatement('PRAGMA user_version = $to');
+        }),
       );
 }
 

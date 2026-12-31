@@ -123,10 +123,15 @@ episodi è obsoleto: quel campo non definisce la policy attuale.
 4. Eseguire `dart run build_runner build`; non editare i generati.
 5. Aggiungere fixture/migrazioni verificabili e test delle query coinvolte.
 
+`onUpgrade` è una sola transazione e termina con `PRAGMA user_version`: gli step nuovi
+vanno prima di quella riga, così un'interruzione lascia dati e versione precedenti.
+Non ignorare gli errori con `catch`. `PRAGMA foreign_keys` non ha effetto dentro la
+transazione: l'app non lo attiva; se uno step dovesse cambiarlo, farlo fuori.
+
 Esempi storici: v7 rimuove libri; v8 ricostruisce giochi IGDB→RAWG; v9 aggiunge
 anime/cache; v12 aggiunge puntatore; v13 aggiunge timestamp; v14 normalizza film.
-`test/core/database/migrations_test.dart` copre upgrade reali v12→14 e v13→14;
-non dichiarare copertura completa v7→14.
+`test/core/database/migrations_test.dart` copre upgrade reali da v12, v13 e v14 e le
+interruzioni a ogni istruzione da v8-v14; gli schemi fino a v7 non sono ricostruibili.
 
 ## Checkpoint sync (schema 15)
 
